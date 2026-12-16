@@ -166,6 +166,7 @@ class DetailActivity : TvActivity() {
     private fun showEpisodes() {
         epColumn.visibility = View.VISIBLE
         ivPoster.visibility = View.GONE
+        setInfoEnd(420)
         if (!epRequested) {
             epRequested = true
             tvEpHeader.text = "Carregando episódios..."
@@ -178,7 +179,15 @@ class DetailActivity : TvActivity() {
     private fun hideEpisodes() {
         epColumn.visibility = View.GONE
         ivPoster.visibility = View.VISIBLE
+        setInfoEnd(300)
         btnPlay.requestFocus()
+    }
+
+    /** Margem direita do texto (abre espaço para o painel de episódios). */
+    private fun setInfoEnd(dp: Int) {
+        val col = findViewById<View>(R.id.infoColumn)
+        val px = (dp * resources.displayMetrics.density).toInt()
+        col.setPadding(col.paddingLeft, col.paddingTop, px, col.paddingBottom)
     }
 
     private fun loadEpisodes() {

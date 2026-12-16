@@ -133,9 +133,10 @@ class ItemAdapter(
 
     override fun onBindViewHolder(h: VH, i: Int) {
         val item = data[i]
-        val lp = h.itemView.layoutParams
+        val lp = h.itemView.layoutParams as ViewGroup.MarginLayoutParams
         if (posterW > 0 && lp.width != posterW) {
             lp.width = posterW
+            lp.bottomMargin = (cellW - posterW)
             h.itemView.layoutParams = lp
         }
         val flp = h.frame.layoutParams

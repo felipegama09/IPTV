@@ -78,6 +78,12 @@ class NavigationTest {
         waitFocus(a, R.id.rvRows)
         Thread.sleep(800) // imagens e destaque
         shot("02_inicio")
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        Thread.sleep(900)
+        assertFocusIn(a, R.id.rvRows, "faixa Top 10")
+        shot("02b_inicio_top10")
+        press(KeyEvent.KEYCODE_DPAD_UP)
 
         // segura para a direita numa faixa
         hold(KeyEvent.KEYCODE_DPAD_RIGHT, 80) { assertFocusIn(a, R.id.rvRows, "direita na faixa") }

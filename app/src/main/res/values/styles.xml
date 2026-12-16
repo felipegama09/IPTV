@@ -9,19 +9,16 @@
         <item name="alertDialogTheme">@style/NovaDialog</item>
         <!-- Fonte Poppins em todo o app (como no projeto de referência) -->
         <item name="android:fontFamily">@font/poppins</item>
-        <item name="fontFamily">@font/poppins</item>
         <item name="android:textViewStyle">@style/PoppinsText</item>
         <item name="android:editTextStyle">@style/PoppinsEdit</item>
     </style>
 
     <style name="PoppinsText" parent="android:Widget.TextView">
         <item name="android:fontFamily">@font/poppins</item>
-        <item name="fontFamily">@font/poppins</item>
     </style>
 
     <style name="PoppinsEdit" parent="Widget.AppCompat.EditText">
         <item name="android:fontFamily">@font/poppins</item>
-        <item name="fontFamily">@font/poppins</item>
     </style>
 
     <style name="NovaDialog" parent="Theme.AppCompat.Dialog.Alert">

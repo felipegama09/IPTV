@@ -17,7 +17,10 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withPermit
 
 @UnstableApi
 class PlayerActivity : TvActivity() {
@@ -43,8 +46,26 @@ class PlayerActivity : TvActivity() {
     private val menuChannelAdapter = ChannelAdapter(
         onFocus = { },
         onClick = { p -> pickFromMenu(p) },
-        onNeedEpg = { }
+        onNeedEpg = { loadMenuEpg(it) }
     )
+    private val epgGate = kotlinx.coroutines.sync.Semaphore(3)
+    private val epgAsked = HashSet<String>()
+
+    /** Programa atual de cada canal do menu (até 3 consultas ao mesmo tempo). */
+    private fun loadMenuEpg(item: Item) {
+        if (!epgAsked.add(item.id)) return
+        lifecycleScope.launch {
+            val progs = try {
+                epgGate.withPermit { Store.source?.epg(item) ?: emptyList() }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                emptyList()
+            }
+            val t = System.currentTimeMillis() / 1000
+            menuChannelAdapter.setNow(item.id, progs.firstOrNull { t >= it.start && t < it.stop })
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

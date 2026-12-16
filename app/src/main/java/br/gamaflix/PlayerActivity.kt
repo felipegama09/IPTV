@@ -61,6 +61,8 @@ class PlayerActivity : AppCompatActivity() {
         rvMenuChannels.layoutManager = LinearLayoutManager(this)
         rvMenuCats.adapter = menuCatAdapter
         rvMenuChannels.adapter = menuChannelAdapter
+        rvMenuCats.itemAnimator = null
+        rvMenuChannels.itemAnimator = null
         // Seta esquerda na lista de canais volta às categorias do menu.
         menuChannelAdapter.onLeftEdge = { Ui.focusRow(rvMenuCats, menuCatIndex) }
         index = Store.playIndex

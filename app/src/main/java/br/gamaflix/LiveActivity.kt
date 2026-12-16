@@ -22,6 +22,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import coil.dispose
 import coil.load
@@ -338,16 +339,27 @@ class ChannelAdapter(
     private val nowTitles = HashMap<String, String>()
     var onLeftEdge: (() -> Unit)? = null
 
+    companion object {
+        /** Atualiza só o texto do EPG, sem recriar a linha (que faria o foco cair no topo). */
+        private const val PAYLOAD_NOW = "now"
+    }
+
     fun set(d: List<Item>) {
+        val old = data
         data = d
-        notifyDataSetChanged()
+        DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize() = old.size
+            override fun getNewListSize() = d.size
+            override fun areItemsTheSame(a: Int, b: Int) = old[a].id == d[b].id && old[a].kind == d[b].kind
+            override fun areContentsTheSame(a: Int, b: Int) = old[a] == d[b]
+        }).dispatchUpdatesTo(this)
     }
 
     fun setNow(id: String, title: String) {
         if (nowTitles[id] == title) return
         nowTitles[id] = title
         val i = data.indexOfFirst { it.id == id }
-        if (i >= 0) notifyItemChanged(i)
+        if (i >= 0) notifyItemChanged(i, PAYLOAD_NOW)
     }
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
@@ -360,6 +372,11 @@ class ChannelAdapter(
         VH(LayoutInflater.from(parent.context).inflate(R.layout.item_channel, parent, false))
 
     override fun getItemCount() = data.size
+
+    override fun onBindViewHolder(h: VH, i: Int, payloads: MutableList<Any>) {
+        if (payloads.isEmpty()) onBindViewHolder(h, i)
+        else h.now.text = nowTitles[data[i].id] ?: "Toque para assistir"
+    }
 
     override fun onBindViewHolder(h: VH, i: Int) {
         val item = data[i]

@@ -5,6 +5,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import coil.dispose
 import coil.load
@@ -74,8 +75,14 @@ class ItemAdapter(
     private var data: List<Item> = emptyList()
 
     fun set(d: List<Item>) {
+        val old = data
         data = d
-        notifyDataSetChanged()
+        DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize() = old.size
+            override fun getNewListSize() = d.size
+            override fun areItemsTheSame(a: Int, b: Int) = old[a].id == d[b].id && old[a].kind == d[b].kind
+            override fun areContentsTheSame(a: Int, b: Int) = old[a] == d[b]
+        }).dispatchUpdatesTo(this)
     }
 
     fun setCell(px: Int) {

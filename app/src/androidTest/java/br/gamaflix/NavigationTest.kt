@@ -67,6 +67,10 @@ class NavigationTest {
         var text = ""
         inst.runOnMainSync { text = a.findViewById<EditText>(R.id.etServer).text.toString() }
         assertEquals(LoginActivity.DEFAULT_M3U, text)
+        // O link get.php é reconhecido: usa a API Xtream do mesmo servidor (bem mais rápida).
+        val x = AutoSource.parse(LoginActivity.DEFAULT_M3U)
+        assertEquals(Triple("http://vinagre.one", "46948969", "195913"), x)
+        assertEquals(null, AutoSource.parse("http://exemplo.com/lista.m3u"))
         shot("01_login")
     }
 

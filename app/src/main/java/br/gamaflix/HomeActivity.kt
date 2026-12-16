@@ -15,6 +15,8 @@ import coil.load
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -122,9 +124,16 @@ class HomeActivity : TvActivity() {
             var rows: List<RowData> = emptyList()
             try {
                 val recent = History.all(this@HomeActivity)
-                val live = Store.cache[Kind.LIVE] ?: source.load(Kind.LIVE).also { Store.cache[Kind.LIVE] = it }
-                val movies = Store.cache[Kind.MOVIE] ?: source.load(Kind.MOVIE).also { Store.cache[Kind.MOVIE] = it }
-                val series = Store.cache[Kind.SERIES] ?: source.load(Kind.SERIES).also { Store.cache[Kind.SERIES] = it }
+                // Os três catálogos são baixados ao mesmo tempo.
+                val (live, movies, series) = coroutineScope {
+                    val l = async { Store.cache[Kind.LIVE] ?: source.load(Kind.LIVE) }
+                    val m = async { Store.cache[Kind.MOVIE] ?: source.load(Kind.MOVIE) }
+                    val s = async { Store.cache[Kind.SERIES] ?: source.load(Kind.SERIES) }
+                    Triple(l.await(), m.await(), s.await())
+                }
+                Store.cache[Kind.LIVE] = live
+                Store.cache[Kind.MOVIE] = movies
+                Store.cache[Kind.SERIES] = series
                 rows = withContext(Dispatchers.Default) { buildRows(recent, live, movies, series) }
             } catch (e: CancellationException) {
                 throw e

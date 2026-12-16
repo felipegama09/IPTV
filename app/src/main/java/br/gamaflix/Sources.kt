@@ -2,6 +2,9 @@ package br.gamaflix
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import android.util.JsonReader
 import android.util.JsonToken
 import org.json.JSONArray
@@ -223,6 +226,62 @@ class XtreamSource(server: String, private val user: String, private val pass: S
     }
 }
 
+/**
+ * Link M3U de painel Xtream (get.php?username=...&password=...): usa a API do mesmo servidor,
+ * muito mais rápida (canais, filmes e séries chegam separados, com sinopse e EPG).
+ * Se a API não responder, usa o arquivo M3U normalmente.
+ */
+class AutoSource(url: String, server: String, user: String, pass: String) : Source {
+
+    private val xtream = XtreamSource(server, user, pass)
+    private val m3u = M3uSource(url)
+    @Volatile private var useM3u = false
+    private val lock = Mutex()
+
+    private suspend fun active(): Source = lock.withLock { if (useM3u) m3u else xtream }
+
+    override suspend fun load(kind: Kind): Catalog {
+        val src = active()
+        if (src === m3u) return m3u.load(kind)
+        return try {
+            xtream.load(kind)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            lock.withLock { useM3u = true }
+            Store.cache.clear() // não misturar itens da API com itens do M3U
+            m3u.load(kind)
+        }
+    }
+
+    override suspend fun episodes(item: Item): List<Ep> = active().episodes(item)
+    override suspend fun epg(item: Item): List<Prog> = active().epg(item)
+    override suspend fun info(item: Item): MediaInfo = active().info(item)
+
+    companion object {
+        /** Extrai servidor, usuário e senha de um link get.php; null se não for desse tipo. */
+        fun parse(link: String): Triple<String, String, String>? = try {
+            val u = URL(link.trim())
+            if (!u.path.endsWith("get.php")) null
+            else {
+                val q = (u.query ?: "").split('&').mapNotNull {
+                    val i = it.indexOf('=')
+                    if (i <= 0) null else it.substring(0, i) to java.net.URLDecoder.decode(it.substring(i + 1), "UTF-8")
+                }.toMap()
+                val user = q["username"].orEmpty()
+                val pass = q["password"].orEmpty()
+                if (user.isBlank() || pass.isBlank()) null
+                else {
+                    val port = if (u.port > 0) ":${u.port}" else ""
+                    Triple("${u.protocol}://${u.host}$port", user, pass)
+                }
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+}
+
 class M3uSource(private val url: String) : Source {
 
     private var parsed: Map<Kind, Catalog>? = null
@@ -232,9 +291,11 @@ class M3uSource(private val url: String) : Source {
     /** Marca de episódio no nome: "Nome S04E07". Tudo antes dela é o nome da série. */
     private val seasonEp = Regex("(?i)\\s*[-–|:]?\\s*\\bS(\\d{1,2})\\s*[ .]?E(\\d{1,3})\\b")
     private var episodeMap: Map<String, List<Ep>> = emptyMap()
+    /** Várias telas podem pedir ao mesmo tempo: a lista é baixada e lida uma vez só. */
+    private val lock = Mutex()
 
     override suspend fun load(kind: Kind): Catalog = withContext(Dispatchers.IO) {
-        val m = parsed ?: parse().also { parsed = it }
+        val m = lock.withLock { parsed ?: parse().also { parsed = it } }
         m.getValue(kind)
     }
 

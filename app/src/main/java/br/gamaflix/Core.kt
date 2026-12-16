@@ -96,8 +96,11 @@ object Prefs {
         val server = s.getString("server", "").orEmpty()
         if (server.isBlank()) return null
         val mode = s.getString("mode", "xtream")
-        return if (mode == "m3u") M3uSource(server)
-        else XtreamSource(server, s.getString("user", "").orEmpty(), s.getString("pass", "").orEmpty())
+        if (mode == "m3u") {
+            val x = AutoSource.parse(server)
+            return if (x != null) AutoSource(server, x.first, x.second, x.third) else M3uSource(server)
+        }
+        return XtreamSource(server, s.getString("user", "").orEmpty(), s.getString("pass", "").orEmpty())
     }
 }
 

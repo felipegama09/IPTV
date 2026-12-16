@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "NovaIPTV"
+rootProject.name = "GamaFlix"
 include(":app")

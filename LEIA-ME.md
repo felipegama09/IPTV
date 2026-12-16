@@ -1,4 +1,4 @@
-# Nova IPTV — app para Android TV
+# GamaFlix — app para Android TV
 
 Player IPTV nativo (Kotlin + Media3/ExoPlayer) com **TV ao vivo, Filmes e Séries**.
 Aceita **Xtream Codes** (servidor + usuário + senha) e **lista M3U** (link).
@@ -23,14 +23,14 @@ Aceita **Xtream Codes** (servidor + usuário + senha) e **lista M3U** (link).
 O APK sai em `app/build/outputs/apk/release/app-release.apk` (assinado com a chave de debug, instalável por ADB).
 
 ### C) Nuvem, sem instalar nada
-Envie esta pasta para um repositório no GitHub; em `Actions > Build APK > Run workflow`, baixe o artefato `NovaIPTV-apk`.
+Envie esta pasta para um repositório no GitHub; em `Actions > Build APK > Run workflow`, baixe o artefato `GamaFlix-apk`.
 
 ## Instalar na TV
 ```
 adb connect 192.168.18.5:5555
 adb -s 192.168.18.5:5555 install -r app-release.apk
 ```
-O app aparece na lista de aplicativos (e no Projectivy/Home) como **Nova IPTV**.
+O app aparece na lista de aplicativos (e no Projectivy/Home) como **GamaFlix**.
 Compatível com Android 5.0+ (API 21+), serve para a sua Philco (Android 11, armeabi-v7a).
 
 ## Observações

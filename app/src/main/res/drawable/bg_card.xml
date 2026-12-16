@@ -4,13 +4,13 @@
         <shape>
             <solid android:color="@color/surface2" />
             <stroke android:width="3dp" android:color="@color/accent2" />
-            <corners android:radius="14dp" />
+            <corners android:radius="4dp" />
         </shape>
     </item>
     <item>
         <shape>
             <solid android:color="@color/surface" />
-            <corners android:radius="14dp" />
+            <corners android:radius="4dp" />
         </shape>
     </item>
 </selector>

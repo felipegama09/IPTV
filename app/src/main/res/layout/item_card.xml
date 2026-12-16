@@ -30,7 +30,8 @@
             android:shadowColor="#000000"
             android:shadowRadius="8"
             android:textColor="@color/text"
-            android:textSize="34sp"
+            android:fontFamily="@font/poppins_extrabold"
+                android:textSize="34sp"
             android:textStyle="bold"
             android:visibility="gone" />
     </FrameLayout>

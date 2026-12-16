@@ -43,6 +43,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="@color/text"
+                android:fontFamily="@font/poppins_extrabold"
                 android:textSize="34sp"
                 android:textStyle="bold" />
 

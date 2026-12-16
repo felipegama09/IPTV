@@ -99,7 +99,8 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:textColor="@color/text"
-                    android:textSize="20sp"
+                    android:fontFamily="@font/poppins_semibold"
+                android:textSize="20sp"
                     android:textStyle="bold" />
 
                 <TextView

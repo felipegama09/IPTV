@@ -2,38 +2,64 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_gradient">
+    android:background="@color/bg">
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:src="@drawable/login_bg" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/overlay" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_login_vignette" />
+
+    <ImageView
+        android:layout_width="150dp"
+        android:layout_height="60dp"
+        android:layout_marginStart="48dp"
+        android:layout_marginTop="28dp"
+        android:contentDescription="GamaFlix"
+        android:scaleType="fitStart"
+        android:src="@drawable/gamaflix_logo" />
 
     <LinearLayout
-        android:layout_width="560dp"
+        android:layout_width="620dp"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:background="@drawable/bg_panel"
-        android:orientation="vertical"
-        android:padding="40dp">
-
-        <ImageView
-            android:layout_width="200dp"
-            android:layout_height="112dp"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginBottom="12dp"
-            android:contentDescription="GamaFlix"
-            android:scaleType="fitCenter"
-            android:src="@drawable/gamaflix_logo" />
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginBottom="24dp"
-            android:text="VOD, filmes e séries na sua lista"
-            android:textColor="@color/muted"
-            android:textSize="15sp" />
+            android:fontFamily="@font/poppins_extrabold"
+            android:gravity="center"
+            android:text="Filmes, séries e canais ao vivo.\nTudo em um só lugar."
+            android:textColor="@color/text"
+            android:textSize="32sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:text="Pronto para assistir? Entre com os dados da sua lista."
+            android:textColor="@color/text"
+            android:textSize="16sp" />
 
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
+            android:layout_marginTop="22dp"
+            android:layout_marginBottom="14dp"
             android:orientation="horizontal">
 
             <TextView
@@ -44,6 +70,7 @@
             <TextView
                 android:id="@+id/tabM3u"
                 style="@style/TabText"
+                android:layout_marginEnd="0dp"
                 android:text="Lista M3U" />
         </LinearLayout>
 
@@ -53,27 +80,43 @@
             android:hint="Servidor (ex.: http://exemplo.com:8080)"
             android:imeOptions="actionNext" />
 
-        <EditText
-            android:id="@+id/etUser"
-            style="@style/Field"
-            android:hint="Usuário"
-            android:imeOptions="actionNext"
-            android:inputType="text" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
 
-        <EditText
-            android:id="@+id/etPass"
-            style="@style/Field"
-            android:hint="Senha"
-            android:imeOptions="actionDone"
-            android:inputType="textPassword" />
+            <EditText
+                android:id="@+id/etUser"
+                style="@style/Field"
+                android:layout_width="0dp"
+                android:layout_marginEnd="10dp"
+                android:layout_weight="1"
+                android:hint="Usuário"
+                android:imeOptions="actionNext"
+                android:inputType="text" />
+
+            <EditText
+                android:id="@+id/etPass"
+                style="@style/Field"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:hint="Senha"
+                android:imeOptions="actionDone"
+                android:inputType="textPassword" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/btnEnter"
-            style="@style/TabText"
-            android:layout_width="match_parent"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="0dp"
-            android:text="Entrar"
-            android:textStyle="bold" />
+            android:layout_width="240dp"
+            android:layout_height="56dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_button"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/poppins_semibold"
+            android:gravity="center"
+            android:text="Entrar  ›"
+            android:textColor="@color/text"
+            android:textSize="20sp" />
     </LinearLayout>
 </FrameLayout>

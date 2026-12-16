@@ -7,6 +7,21 @@
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/muted</item>
         <item name="alertDialogTheme">@style/NovaDialog</item>
+        <!-- Fonte Poppins em todo o app (como no projeto de referência) -->
+        <item name="android:fontFamily">@font/poppins</item>
+        <item name="fontFamily">@font/poppins</item>
+        <item name="android:textViewStyle">@style/PoppinsText</item>
+        <item name="android:editTextStyle">@style/PoppinsEdit</item>
+    </style>
+
+    <style name="PoppinsText" parent="android:Widget.TextView">
+        <item name="android:fontFamily">@font/poppins</item>
+        <item name="fontFamily">@font/poppins</item>
+    </style>
+
+    <style name="PoppinsEdit" parent="Widget.AppCompat.EditText">
+        <item name="android:fontFamily">@font/poppins</item>
+        <item name="fontFamily">@font/poppins</item>
     </style>
 
     <style name="NovaDialog" parent="Theme.AppCompat.Dialog.Alert">
@@ -23,7 +38,8 @@
         <item name="android:paddingBottom">10dp</item>
         <item name="android:layout_marginEnd">8dp</item>
         <item name="android:background">@drawable/bg_tab</item>
-        <item name="android:textColor">@color/text</item>
+        <item name="android:textColor">@color/nav_text</item>
+        <item name="android:fontFamily">@font/poppins_semibold</item>
         <item name="android:textSize">15sp</item>
         <item name="android:focusable">true</item>
         <item name="android:clickable">true</item>
@@ -32,7 +48,7 @@
 
     <style name="Field">
         <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">52dp</item>
+        <item name="android:layout_height">56dp</item>
         <item name="android:layout_marginBottom">12dp</item>
         <item name="android:background">@drawable/bg_input</item>
         <item name="android:paddingStart">16dp</item>
@@ -40,6 +56,7 @@
         <item name="android:textColor">@color/text</item>
         <item name="android:textColorHint">@color/muted</item>
         <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">@font/poppins</item>
         <item name="android:maxLines">1</item>
         <item name="android:inputType">textUri</item>
     </style>

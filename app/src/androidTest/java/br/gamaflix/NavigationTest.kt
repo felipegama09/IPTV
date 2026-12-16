@@ -379,7 +379,7 @@ class NavigationTest {
     private fun shot(name: String) {
         inst.waitForIdleSync()
         val bmp = inst.uiAutomation.takeScreenshot() ?: return
-        val dir = File(ctx.getExternalFilesDir(null), "shots").apply { mkdirs() }
+        val dir = File(ctx.filesDir, "shots").apply { mkdirs() }
         FileOutputStream(File(dir, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 

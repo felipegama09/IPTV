@@ -9,7 +9,10 @@ adb install -r -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.
 adb logcat -c
 adb shell am instrument -w -r br.gamaflix.test/androidx.test.runner.AndroidJUnitRunner > out/test.log 2>&1
 adb logcat -d -v time > out/logcat.txt 2>&1
-adb pull /sdcard/Android/data/br.gamaflix/files/shots out/ || true
+# Capturas ficam na pasta interna do app (APK de teste é "debug": run-as consegue ler).
+adb exec-out run-as br.gamaflix tar c files/shots > out/shots.tar || true
+(cd out && tar xf shots.tar && mv files/shots shots && rm -rf files shots.tar) || true
+ls -la out/shots || true
 cat out/test.log
 # Resultado: falha se houver testes falhando ou o processo tiver caído.
 if grep -q "OK (" out/test.log && ! grep -q "FAILURES\|Process crashed\|INSTRUMENTATION_FAILED" out/test.log; then

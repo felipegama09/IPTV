@@ -11,8 +11,9 @@ android {
         applicationId = "br.gamaflix"
         minSdk = 21
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -53,4 +54,9 @@ dependencies {
     implementation("androidx.media3:media3-ui:$media3")
 
     implementation("io.coil-kt:coil:2.7.0")
+
+    // Testes automáticos no emulador (não entram no APK)
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:rules:1.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }

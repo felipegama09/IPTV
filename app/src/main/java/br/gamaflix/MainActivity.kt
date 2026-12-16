@@ -3,32 +3,33 @@ package br.gamaflix
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
-import android.widget.EditText
 import android.widget.TextView
-import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-/** Filmes e Séries: menu lateral de categorias (com "Últimos") e grade de capas. */
-class MainActivity : AppCompatActivity() {
+/** Filmes e Séries: categorias à esquerda (com "Lançamentos") e grade de capas. */
+class MainActivity : TvActivity() {
 
     companion object {
         /** Categoria virtual: os itens adicionados mais recentemente. */
         const val RECENT = "__recent__"
+        private const val ALL = "*"
     }
 
     private lateinit var rvCats: RecyclerView
     private lateinit var rvItems: RecyclerView
     private lateinit var tvEmpty: TextView
+    private lateinit var tvSection: TextView
+    private lateinit var tvSectionCount: TextView
+    private lateinit var tvCatTitle: TextView
+    private lateinit var tvCatCount: TextView
     private lateinit var progress: View
-    private lateinit var grid: GridLayoutManager
+    private lateinit var grid: TvGridLayoutManager
     private val itemAdapter = ItemAdapter(onClick = { list, pos -> onItem(list, pos) })
     private val catAdapter = CatAdapter { index, byClick -> rvCats.post { onCat(index, byClick) } }
 
@@ -36,11 +37,12 @@ class MainActivity : AppCompatActivity() {
     private var catalog: Catalog? = null
     private var cats: List<Cat> = emptyList()
     private var catIndex = 0
-    private var query = ""
     private var job: Job? = null
+    private var listJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Store.source == null) Store.source = Prefs.buildSource(this)
         if (Store.source == null) {
             startActivity(Intent(this, LoginActivity::class.java))
             finish()
@@ -51,116 +53,108 @@ class MainActivity : AppCompatActivity() {
         rvCats = findViewById(R.id.rvCats)
         rvItems = findViewById(R.id.rvItems)
         tvEmpty = findViewById(R.id.tvEmpty)
+        tvSection = findViewById(R.id.tvSection)
+        tvSectionCount = findViewById(R.id.tvSectionCount)
+        tvCatTitle = findViewById(R.id.tvCatTitle)
+        tvCatCount = findViewById(R.id.tvCatCount)
         progress = findViewById(R.id.progress)
 
-        grid = GridLayoutManager(this, 4)
+        grid = TvGridLayoutManager(this, 5)
+        grid.nav.keyline = Keyline.CENTER
+        // Seta esquerda na primeira coluna: volta para a categoria atual (não a alinhada).
+        grid.nav.onLeftEdge = { Ui.focusRow(rvCats, catIndex) }
         rvItems.layoutManager = grid
         rvItems.adapter = itemAdapter
-        rvItems.setHasFixedSize(true)
         rvItems.itemAnimator = null
-        rvItems.setItemViewCacheSize(8)
-        itemAdapter.onLeftEdge = { Ui.focusRow(rvCats, catIndex) }
-        rvItems.post { applyGrid() }
+        rvItems.setItemViewCacheSize(10)
+        rvItems.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if (right - left != oldRight - oldLeft) rvItems.post { applyGrid() }
+        }
 
-        rvCats.layoutManager = LinearLayoutManager(this)
+        val catLm = TvLinearLayoutManager(this)
+        catLm.nav.keyline = Keyline.CENTER
+        rvCats.layoutManager = catLm
         rvCats.adapter = catAdapter
         rvCats.itemAnimator = null
-
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (query.isNotEmpty()) {
-                    query = ""
-                    refreshItems()
-                } else {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
-                }
-            }
-        })
 
         val start = intent.getStringExtra("kind")?.let { Kind.valueOf(it) } ?: Kind.MOVIE
         Ui.bindTopBar(this, if (start == Kind.SERIES) R.id.navSeries else R.id.navMovies)
         select(start)
     }
 
-    /** Colunas conforme a largura: no mínimo 4, para as capas ficarem pequenas. */
+    /** Colunas conforme a largura (no mínimo 5): capas pequenas, várias por linha. */
     private fun applyGrid() {
-        val w = rvItems.width
+        val w = rvItems.width - rvItems.paddingLeft - rvItems.paddingRight
         if (w <= 0) return
         val d = resources.displayMetrics.density
-        val cols = maxOf(4, (w / (150 * d)).toInt())
-        grid.spanCount = cols
-        itemAdapter.spanCount = cols
-        itemAdapter.setCell(w / cols)
+        val cols = maxOf(5, (w / (128 * d)).toInt())
+        if (grid.spanCount != cols) grid.spanCount = cols
+        itemAdapter.setCell(w / cols, d)
     }
 
     private fun select(k: Kind) {
         kind = k
-        query = ""
-        itemAdapter.kind = k
-
+        tvSection.text = if (k == Kind.SERIES) "Séries" else "Filmes"
         job?.cancel()
         progress.visibility = View.VISIBLE
         tvEmpty.visibility = View.GONE
-        catalog = null
-        cats = emptyList()
-        catAdapter.setData(cats, 0)
-        itemAdapter.set(emptyList())
 
         job = lifecycleScope.launch {
             try {
                 val c = Store.cache[k] ?: Store.source!!.load(k).also { Store.cache[k] = it }
+                val counts = withContext(Dispatchers.Default) { c.counts.also { c.nonEmptyCats } }
                 catalog = c
-                val recentName = if (k == Kind.SERIES) "Últimas séries" else "Últimos filmes"
-                cats = listOf(Cat("*", "Todos"), Cat(RECENT, recentName)) +
-                    c.cats.filter { c.byCat.containsKey(it.id) }
-                catIndex = 1 // abre em "Últimos"
-                catAdapter.setData(cats, catIndex)
-                refreshItems()
+                val recentName = if (k == Kind.SERIES) "Séries novas" else "Lançamentos"
+                cats = listOf(Cat(ALL, "Todos"), Cat(RECENT, recentName)) + c.nonEmptyCats
+                val shown = HashMap(counts)
+                shown[ALL] = c.items.size
+                catIndex = 1
+                catAdapter.setData(cats, catIndex, shown)
+                tvSectionCount.text = "${c.items.size} títulos  •  ${c.nonEmptyCats.size} categorias"
+                showCategory()
+                rvCats.post { Ui.focusRow(rvCats, catIndex) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 showEmpty("Falha ao carregar: ${e.message ?: e.javaClass.simpleName}")
             } finally {
-                if (kind == k) progress.visibility = View.GONE
+                progress.visibility = View.GONE
             }
         }
     }
 
     private fun onCat(index: Int, byClick: Boolean) {
-        if (index == catIndex && !byClick) return
-        if (!byClick && query.isNotEmpty()) return
-        query = ""
+        if (index == catIndex) {
+            // OK na categoria já aberta: vai para a grade.
+            if (byClick) Ui.focusRow(rvItems, 0)
+            return
+        }
         catIndex = index
         catAdapter.setSelected(index)
-        refreshItems()
+        showCategory()
+        if (byClick) rvItems.post { Ui.focusRow(rvItems, 0) }
     }
 
-    /** Itens mais recentes primeiro (pela data de adição do servidor). Sem data, usa o fim da lista. */
-    private fun recentItems(c: Catalog): List<Item> {
-        val dated = c.items.filter { it.added > 0 }.sortedByDescending { it.added }
-        val src = if (dated.isNotEmpty()) dated else c.items.asReversed()
-        return src.take(300)
-    }
-
-    private fun refreshItems() {
+    /** Monta a lista da categoria em segundo plano e troca a grade de uma vez. */
+    private fun showCategory() {
         val c = catalog ?: return
-        if (cats.isEmpty()) return
-        val id = cats[catIndex].id
-        val base = when {
-            query.isNotEmpty() -> c.items
-            id == "*" -> c.items
-            id == RECENT -> recentItems(c)
-            else -> c.byCat[id].orEmpty()
-        }
-        val list = if (query.isEmpty()) base else base.filter { it.name.contains(query, ignoreCase = true) }
-        itemAdapter.set(list)
-        rvItems.scrollToPosition(0)
-        rvItems.post { applyGrid() }
-        if (list.isEmpty()) {
-            showEmpty(if (query.isEmpty()) "Nada por aqui." else "Nada encontrado para \"$query\".")
-        } else {
-            tvEmpty.visibility = View.GONE
+        val cat = cats.getOrNull(catIndex) ?: return
+        tvCatTitle.text = cat.name
+        listJob?.cancel()
+        listJob = lifecycleScope.launch {
+            val list = withContext(Dispatchers.Default) {
+                when (cat.id) {
+                    ALL -> c.items
+                    RECENT -> c.recent(300)
+                    else -> c.byCat[cat.id].orEmpty()
+                }
+            }
+            if (cats.getOrNull(catIndex)?.id != cat.id) return@launch
+            applyGrid()
+            itemAdapter.set(list)
+            rvItems.scrollToPosition(0)
+            tvCatCount.text = if (list.size == 1) "1 título" else "${list.size} títulos"
+            if (list.isEmpty()) showEmpty("Nada por aqui.") else tvEmpty.visibility = View.GONE
         }
     }
 
@@ -170,8 +164,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun onItem(list: List<Item>, pos: Int) {
-        Pick.item = list[pos]
+        Pick.item = list.getOrNull(pos) ?: return
         startActivity(Intent(this, DetailActivity::class.java))
     }
 
+    override fun onDestroy() {
+        catAdapter.cancelPending()
+        super.onDestroy()
+    }
 }

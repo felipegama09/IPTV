@@ -23,6 +23,19 @@ data class Ep(val title: String, val url: String)
 
 class Catalog(val cats: List<Cat>, val items: List<Item>) {
     val byCat: Map<String, List<Item>> by lazy { items.groupBy { it.cat } }
+
+    /** Quantos itens há em cada categoria (para mostrar ao lado do nome). */
+    val counts: Map<String, Int> by lazy { byCat.mapValues { it.value.size } }
+
+    /** Categorias que têm algum item, na ordem do servidor. */
+    val nonEmptyCats: List<Cat> by lazy { cats.filter { byCat.containsKey(it.id) } }
+
+    /** Itens mais recentes primeiro (pela data de adição). Sem data, usa o fim da lista. */
+    fun recent(max: Int): List<Item> {
+        val dated = items.filter { it.added > 0 }
+        val src = if (dated.isNotEmpty()) dated.sortedByDescending { it.added } else items.asReversed()
+        return src.take(max)
+    }
 }
 
 interface Source {

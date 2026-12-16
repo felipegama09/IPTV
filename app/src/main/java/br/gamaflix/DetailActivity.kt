@@ -4,25 +4,23 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-class DetailActivity : AppCompatActivity() {
+class DetailActivity : TvActivity() {
 
     private lateinit var item: Item
     private lateinit var ivBackdrop: ImageView
     private lateinit var ivPoster: ImageView
+    private lateinit var tvKind: TextView
     private lateinit var tvTitle: TextView
     private lateinit var tvMeta: TextView
     private lateinit var tvDirector: TextView
@@ -56,6 +54,7 @@ class DetailActivity : AppCompatActivity() {
 
         ivBackdrop = findViewById(R.id.ivBackdrop)
         ivPoster = findViewById(R.id.ivPoster)
+        tvKind = findViewById(R.id.tvKind)
         tvTitle = findViewById(R.id.tvTitle)
         tvMeta = findViewById(R.id.tvMeta)
         tvDirector = findViewById(R.id.tvDirector)
@@ -68,17 +67,30 @@ class DetailActivity : AppCompatActivity() {
         tvEpHeader = findViewById(R.id.tvEpHeader)
         rvEps = findViewById(R.id.rvEps)
         progress = findViewById(R.id.progress)
+        Ui.round(ivPoster, 8f)
 
+        tvKind.text = Ui.kindLabel(item.kind)
         tvTitle.text = item.name
-        item.logo?.takeIf { it.isNotBlank() }?.let { ivPoster.load(it) }
-        rvEps.layoutManager = LinearLayoutManager(this)
+        tvMeta.text = Ui.catName(item)
+        val logo = item.logo
+        if (!logo.isNullOrBlank()) {
+            ivPoster.load(logo) { size(360, 540) }
+            setBackdrop(logo, false)
+        }
+
+        val epLm = TvLinearLayoutManager(this)
+        epLm.nav.keyline = Keyline.CENTER
+        epLm.nav.escapeTop = false
+        epLm.nav.escapeLeft = true
+        rvEps.layoutManager = epLm
         rvEps.adapter = epAdapter
+        rvEps.itemAnimator = null
 
         btnExternal.setOnClickListener { openExternal() }
 
         if (item.kind == Kind.SERIES) {
-            // Séries: os episódios só são carregados quando o usuário escolhe.
-            btnPlay.text = "▶  Escolher episódio"
+            // Séries: os episódios só são carregados quando a pessoa escolhe.
+            btnPlay.text = "▶  Episódios"
             btnPlay.setOnClickListener { showEpisodes() }
         } else {
             btnPlay.setOnClickListener { playMovie(0L) }
@@ -89,7 +101,31 @@ class DetailActivity : AppCompatActivity() {
                 btnContinue.setOnClickListener { playMovie(continuePos) }
             }
         }
+
+        // Voltar com os episódios abertos fecha o painel (e não a tela).
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (epColumn.visibility == View.VISIBLE) {
+                    hideEpisodes()
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
+
+        (if (btnContinue.visibility == View.VISIBLE) btnContinue else btnPlay).requestFocus()
         loadInfo()
+    }
+
+    /** Fundo: imagem própria, ou a capa em baixa resolução (ampliada, fica desfocada). */
+    private fun setBackdrop(url: String, isBackdrop: Boolean) {
+        ivBackdrop.load(url) {
+            if (isBackdrop) size(1280, 720) else size(24, 36)
+            listener(onSuccess = { _, _ ->
+                ivBackdrop.animate().alpha(if (isBackdrop) 0.8f else 0.55f).setDuration(300).start()
+            })
+        }
     }
 
     private fun loadInfo() {
@@ -106,18 +142,22 @@ class DetailActivity : AppCompatActivity() {
             }
             progress.visibility = View.GONE
 
-            val backdrop = info.backdrop ?: info.poster ?: item.logo
-            if (!backdrop.isNullOrBlank()) ivBackdrop.load(backdrop)
-            val poster = info.poster ?: item.logo
-            if (!poster.isNullOrBlank()) ivPoster.load(poster)
+            val backdrop = info.backdrop
+            if (!backdrop.isNullOrBlank()) setBackdrop(backdrop, true)
+            val poster = info.poster
+            if (!poster.isNullOrBlank() && poster != item.logo) ivPoster.load(poster) { size(360, 540) }
 
             val rating = if (info.rating.isNotBlank()) "★ ${info.rating}" else ""
-            tvMeta.text = listOf(info.year, info.duration, rating, info.genre)
+            val cat = Ui.catName(item)
+            tvMeta.text = listOf(info.year, info.duration, rating, info.genre.ifBlank { cat })
                 .filter { it.isNotBlank() }
                 .joinToString("  •  ")
             tvDirector.text = if (info.director.isNotBlank()) "Direção: ${info.director}" else ""
+            tvDirector.visibility = if (info.director.isNotBlank()) View.VISIBLE else View.GONE
             tvCast.text = if (info.cast.isNotBlank()) "Elenco: ${info.cast}" else ""
-            tvPlot.text = info.plot.ifBlank { "Sinopse não disponível para este título." }
+            tvCast.visibility = if (info.cast.isNotBlank()) View.VISIBLE else View.GONE
+            tvPlot.text = info.plot
+            tvPlot.visibility = if (info.plot.isNotBlank()) View.VISIBLE else View.GONE
         }
     }
 
@@ -125,10 +165,20 @@ class DetailActivity : AppCompatActivity() {
 
     private fun showEpisodes() {
         epColumn.visibility = View.VISIBLE
+        ivPoster.visibility = View.GONE
         if (!epRequested) {
             epRequested = true
+            tvEpHeader.text = "Carregando episódios..."
             loadEpisodes()
+        } else {
+            rvEps.post { Ui.focusRow(rvEps, selectedEp) }
         }
+    }
+
+    private fun hideEpisodes() {
+        epColumn.visibility = View.GONE
+        ivPoster.visibility = View.VISIBLE
+        btnPlay.requestFocus()
     }
 
     private fun loadEpisodes() {
@@ -137,6 +187,7 @@ class DetailActivity : AppCompatActivity() {
                 episodes = Store.source!!.episodes(item)
                 epAdapter.set(episodes)
                 tvEpHeader.text = if (episodes.isEmpty()) "Sem episódios disponíveis" else "Episódios (${episodes.size})"
+                rvEps.post { Ui.focusRow(rvEps, 0) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -171,7 +222,7 @@ class DetailActivity : AppCompatActivity() {
     private fun openExternal() {
         val url = if (item.kind == Kind.SERIES) episodes.getOrNull(selectedEp)?.url else item.url
         if (url.isNullOrBlank()) {
-            Toast.makeText(this, "Aguarde os episódios carregarem", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Abra os episódios e escolha um", Toast.LENGTH_SHORT).show()
             return
         }
         val intent = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(url), "video/*")
@@ -188,30 +239,5 @@ class DetailActivity : AppCompatActivity() {
         val m = (s % 3600) / 60
         val sec = s % 60
         return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%02d:%02d".format(m, sec)
-    }
-}
-
-class EpAdapter(private val onClick: (Int) -> Unit) : RecyclerView.Adapter<EpAdapter.VH>() {
-
-    private var data: List<Ep> = emptyList()
-
-    fun set(d: List<Ep>) {
-        data = d
-        notifyDataSetChanged()
-    }
-
-    class VH(val tv: TextView) : RecyclerView.ViewHolder(tv)
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-        VH(LayoutInflater.from(parent.context).inflate(R.layout.item_cat, parent, false) as TextView)
-
-    override fun getItemCount() = data.size
-
-    override fun onBindViewHolder(h: VH, i: Int) {
-        h.tv.text = data[i].title
-        h.tv.setOnClickListener {
-            val p = h.bindingAdapterPosition
-            if (p >= 0) onClick(p)
-        }
     }
 }

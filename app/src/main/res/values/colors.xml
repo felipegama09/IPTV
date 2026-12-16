@@ -2,12 +2,15 @@
 <resources>
     <color name="bg">#000000</color>
     <color name="surface">#141414</color>
-    <color name="surface2">#222222</color>
+    <color name="surface2">#232323</color>
     <color name="accent">#E50914</color>
-    <color name="accent_dark">#C11119</color>
+    <color name="accent_dark">#B20710</color>
     <color name="accent2">#FFFFFF</color>
     <color name="text">#FFFFFF</color>
-    <color name="muted">#B3B3B3</color>
+    <color name="text_soft">#D9D9D9</color>
+    <color name="text_dark">#0A0A0A</color>
+    <color name="muted">#A8A8A8</color>
+    <color name="dim">#6E6E6E</color>
     <color name="line">#535352</color>
     <color name="overlay">#9C000000</color>
     <color name="field">#B3161616</color>

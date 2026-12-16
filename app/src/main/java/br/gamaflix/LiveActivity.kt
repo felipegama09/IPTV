@@ -8,10 +8,10 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -21,36 +21,38 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import coil.dispose
 import coil.load
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 @UnstableApi
-class LiveActivity : AppCompatActivity() {
+class LiveActivity : TvActivity() {
 
     private lateinit var rvCats: RecyclerView
     private lateinit var rvChannels: RecyclerView
     private lateinit var preview: PlayerView
     private lateinit var progress: View
     private lateinit var tvEmpty: TextView
+    private lateinit var tvSectionCount: TextView
     private lateinit var tvPreviewHint: TextView
+    private lateinit var tvChannelName: TextView
     private lateinit var tvNowTitle: TextView
     private lateinit var tvNowTime: TextView
+    private lateinit var pbNow: ProgressBar
     private lateinit var tvNowDesc: TextView
     private lateinit var tvNextTitle: TextView
     private lateinit var tvNextTime: TextView
 
     // post(): a troca de categoria acontece depois do layout, nunca durante ele
-    private val catAdapter = CatAdapter { i, _ -> rvCats.post { onCat(i) } }
+    private val catAdapter = CatAdapter { i, byClick -> rvCats.post { onCat(i, byClick) } }
     private val channelAdapter = ChannelAdapter(
         onFocus = { p -> schedulePreview(p) },
         onClick = { p -> openFull(p) },
@@ -87,26 +89,35 @@ class LiveActivity : AppCompatActivity() {
         preview = findViewById(R.id.preview)
         progress = findViewById(R.id.progress)
         tvEmpty = findViewById(R.id.tvEmpty)
+        tvSectionCount = findViewById(R.id.tvSectionCount)
         tvPreviewHint = findViewById(R.id.tvPreviewHint)
+        tvChannelName = findViewById(R.id.tvChannelName)
         tvNowTitle = findViewById(R.id.tvNowTitle)
         tvNowTime = findViewById(R.id.tvNowTime)
+        pbNow = findViewById(R.id.pbNow)
         tvNowDesc = findViewById(R.id.tvNowDesc)
         tvNextTitle = findViewById(R.id.tvNextTitle)
         tvNextTime = findViewById(R.id.tvNextTime)
+        Ui.round(findViewById(R.id.previewBox), 8f)
 
-        rvCats.layoutManager = LinearLayoutManager(this)
+        val catLm = TvLinearLayoutManager(this)
+        catLm.nav.keyline = Keyline.CENTER
+        rvCats.layoutManager = catLm
         rvCats.adapter = catAdapter
-        rvChannels.layoutManager = LinearLayoutManager(this)
-        rvChannels.adapter = channelAdapter
         rvCats.itemAnimator = null
+
+        val chLm = TvLinearLayoutManager(this)
+        chLm.nav.keyline = Keyline.CENTER
+        // Seta esquerda na lista de canais volta à categoria atual (não à linha alinhada).
+        chLm.nav.onLeftEdge = { Ui.focusRow(rvCats, catIndex) }
+        rvChannels.layoutManager = chLm
+        rvChannels.adapter = channelAdapter
         rvChannels.itemAnimator = null
+        rvChannels.setItemViewCacheSize(12)
 
         findViewById<TextView>(R.id.btnEpg).setOnClickListener { showFullEpg() }
+        findViewById<TextView>(R.id.btnFull).setOnClickListener { if (selected >= 0) openFull(selected) }
         Ui.bindTopBar(this, R.id.navLive)
-        // Seta esquerda na lista de canais volta à categoria atual (não à linha alinhada).
-        channelAdapter.onLeftEdge = { Ui.focusRow(rvCats, catIndex) }
-        // Clicar na prévia também abre o canal em tela cheia.
-        preview.setOnClickListener { if (selected >= 0) openFull(selected) }
         loadCatalog()
     }
 
@@ -117,10 +128,14 @@ class LiveActivity : AppCompatActivity() {
         loadJob = lifecycleScope.launch {
             try {
                 val c = Store.cache[Kind.LIVE] ?: source.load(Kind.LIVE).also { Store.cache[Kind.LIVE] = it }
-                cats = listOf(Cat("*", "Todos")) + c.cats.filter { c.byCat.containsKey(it.id) }
+                cats = listOf(Cat("*", "Todos")) + c.nonEmptyCats
+                val counts = HashMap(c.counts)
+                counts["*"] = c.items.size
                 catIndex = 0
-                catAdapter.setData(cats, 0)
+                catAdapter.setData(cats, 0, counts)
+                tvSectionCount.text = "${c.items.size} canais  •  ${c.nonEmptyCats.size} categorias"
                 showCategory(0)
+                rvChannels.post { Ui.focusRow(rvChannels, 0) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -132,10 +147,15 @@ class LiveActivity : AppCompatActivity() {
         }
     }
 
-    private fun onCat(i: Int) {
+    private fun onCat(i: Int, byClick: Boolean) {
+        if (i == catIndex) {
+            if (byClick) Ui.focusRow(rvChannels, 0)
+            return
+        }
         catIndex = i
         catAdapter.setSelected(i)
         showCategory(i)
+        if (byClick) rvChannels.post { Ui.focusRow(rvChannels, 0) }
     }
 
     private fun showCategory(i: Int) {
@@ -150,11 +170,12 @@ class LiveActivity : AppCompatActivity() {
         if (channels.isNotEmpty()) schedulePreview(0) else refreshNowNext()
     }
 
-    /** Espera meio segundo parado no canal antes de carregar a prévia (evita carregar a cada tecla). */
+    /** Espera o foco parar no canal antes de carregar a prévia (evita carregar a cada tecla). */
     private fun schedulePreview(p: Int) {
         selected = p
+        refreshNowNext()
         handler.removeCallbacks(previewRunnable)
-        handler.postDelayed(previewRunnable, 500)
+        handler.postDelayed(previewRunnable, 600)
     }
 
     private fun previewSelected() {
@@ -176,7 +197,6 @@ class LiveActivity : AppCompatActivity() {
         p.prepare()
         p.playWhenReady = true
         loadEpg(item)
-        refreshNowNext()
     }
 
     private fun createPlayer(): ExoPlayer {
@@ -208,13 +228,13 @@ class LiveActivity : AppCompatActivity() {
         player?.stop()
     }
 
-    private val epgGate = kotlinx.coroutines.sync.Semaphore(3)
+    private val epgGate = Semaphore(3)
     private val epgPending = HashSet<String>()
 
     private fun loadEpg(item: Item) {
         val cached = epgCache[item.id]
         if (cached != null && System.currentTimeMillis() - cached.first < 5 * 60_000) {
-            channelAdapter.setNow(item.id, nowOf(cached.second, nowSec())?.title ?: "Sem programação")
+            channelAdapter.setNow(item.id, nowOf(cached.second, nowSec()))
             return
         }
         if (!epgPending.add(item.id)) return
@@ -229,7 +249,7 @@ class LiveActivity : AppCompatActivity() {
             }
             epgPending.remove(item.id)
             epgCache[item.id] = System.currentTimeMillis() to progs
-            channelAdapter.setNow(item.id, nowOf(progs, nowSec())?.title ?: "Sem programação")
+            channelAdapter.setNow(item.id, nowOf(progs, nowSec()))
             if (channels.getOrNull(selected)?.id == item.id) refreshNowNext()
         }
     }
@@ -241,11 +261,18 @@ class LiveActivity : AppCompatActivity() {
         val now = nowOf(progs, t)
         val next = progs.firstOrNull { it.start >= (now?.stop ?: t) }
 
+        tvChannelName.text = item?.name?.uppercase(Locale.getDefault()).orEmpty()
         tvNowTitle.text = now?.title ?: (item?.name ?: "Selecione um canal")
         tvNowTime.text = now?.let { "${hm(it.start)} – ${hm(it.stop)}" } ?: ""
+        if (now != null && now.stop > now.start) {
+            pbNow.progress = (((t - now.start) * 1000) / (now.stop - now.start)).toInt().coerceIn(0, 1000)
+            pbNow.visibility = View.VISIBLE
+        } else {
+            pbNow.visibility = View.INVISIBLE
+        }
         tvNowDesc.text = when {
             now != null && now.desc.isNotBlank() -> now.desc
-            item != null && progs.isEmpty() -> "Este canal não tem guia de programação disponível."
+            item != null && epgCache.containsKey(item.id) && progs.isEmpty() -> "Este canal não tem guia de programação."
             else -> ""
         }
         tvNextTitle.text = next?.let { "A seguir: ${it.title}" } ?: ""
@@ -262,15 +289,7 @@ class LiveActivity : AppCompatActivity() {
         startActivity(Intent(this, PlayerActivity::class.java))
     }
 
-    /** Abre outra seção e fecha esta, para a pilha ficar sempre: Início, seção atual. */
-    private fun switchTo(cls: Class<*>, kind: Kind? = null) {
-        val i = Intent(this, cls)
-        if (kind != null) i.putExtra("kind", kind.name)
-        startActivity(i)
-        finish()
-    }
-
-    /** Programação completa do canal (com descrição de cada programa), para ler. */
+    /** Programação completa do canal (com descrição de cada programa). */
     private fun showFullEpg() {
         val item = channels.getOrNull(selected)
         if (item == null) {
@@ -322,6 +341,7 @@ class LiveActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        catAdapter.cancelPending()
         handler.removeCallbacksAndMessages(null)
         preview.player = null
         player?.release()
@@ -329,6 +349,7 @@ class LiveActivity : AppCompatActivity() {
     }
 }
 
+/** Lista de canais (tela Ao vivo e menu do player em tela cheia). */
 class ChannelAdapter(
     private val onFocus: (Int) -> Unit,
     private val onClick: (Int) -> Unit,
@@ -336,67 +357,35 @@ class ChannelAdapter(
 ) : RecyclerView.Adapter<ChannelAdapter.VH>() {
 
     private var data: List<Item> = emptyList()
-    private val nowTitles = HashMap<String, String>()
-    var onLeftEdge: (() -> Unit)? = null
+    /** Programa atual de cada canal; null = canal sem guia. Ausente = ainda não carregado. */
+    private val nowProgs = HashMap<String, Prog?>()
 
-    companion object {
-        /** Atualiza só o texto do EPG, sem recriar a linha (que faria o foco cair no topo). */
-        private const val PAYLOAD_NOW = "now"
-    }
-
+    /** Troca a lista inteira de uma vez (sem comparar item a item: rápido com listas enormes). */
     fun set(d: List<Item>) {
-        val old = data
         data = d
-        DiffUtil.calculateDiff(object : DiffUtil.Callback() {
-            override fun getOldListSize() = old.size
-            override fun getNewListSize() = d.size
-            override fun areItemsTheSame(a: Int, b: Int) = old[a].id == d[b].id && old[a].kind == d[b].kind
-            override fun areContentsTheSame(a: Int, b: Int) = old[a] == d[b]
-        }).dispatchUpdatesTo(this)
+        notifyDataSetChanged()
     }
 
-    fun setNow(id: String, title: String) {
-        if (nowTitles[id] == title) return
-        nowTitles[id] = title
+    fun setNow(id: String, now: Prog?) {
+        if (nowProgs.containsKey(id) && nowProgs[id] == now) return
+        nowProgs[id] = now
         val i = data.indexOfFirst { it.id == id }
+        // Só o texto do programa muda: a linha não é recriada (o foco fica onde está).
         if (i >= 0) notifyItemChanged(i, PAYLOAD_NOW)
     }
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
+        val num: TextView = v.findViewById(R.id.num)
         val logo: ImageView = v.findViewById(R.id.logo)
         val name: TextView = v.findViewById(R.id.name)
         val now: TextView = v.findViewById(R.id.now)
+        val pb: ProgressBar = v.findViewById(R.id.pb)
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-        VH(LayoutInflater.from(parent.context).inflate(R.layout.item_channel, parent, false))
-
-    override fun getItemCount() = data.size
-
-    override fun onBindViewHolder(h: VH, i: Int, payloads: MutableList<Any>) {
-        if (payloads.isEmpty()) onBindViewHolder(h, i)
-        else h.now.text = nowTitles[data[i].id] ?: "Toque para assistir"
-    }
-
-    override fun onBindViewHolder(h: VH, i: Int) {
-        val item = data[i]
-        h.name.text = item.name
-        h.now.text = nowTitles[item.id] ?: "Toque para assistir"
-        val logo = item.logo
-        if (logo.isNullOrBlank()) {
-            h.logo.dispose()
-            h.logo.setImageResource(R.drawable.ph)
-        } else {
-            h.logo.load(logo) {
-                size(160, 160)
-                placeholder(R.drawable.ph)
-                error(R.drawable.ph)
-            }
-        }
-        // Pede a programação atual deste canal (fora do layout, para não conflitar com a tela).
-        if (!nowTitles.containsKey(item.id)) h.itemView.post { onNeedEpg(item) }
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+        val h = VH(LayoutInflater.from(parent.context).inflate(R.layout.item_channel, parent, false))
         h.itemView.setOnFocusChangeListener { v, focused ->
-            Ui.focusScale(v, focused)
+            Ui.focusScale(v, focused, 1.02f)
             val p = h.bindingAdapterPosition
             if (focused && p >= 0) onFocus(p)
         }
@@ -404,6 +393,49 @@ class ChannelAdapter(
             val p = h.bindingAdapterPosition
             if (p >= 0) onClick(p)
         }
-        Ui.edgeKeys(h.itemView, i, data.size, 1, onLeftEdge)
+        return h
+    }
+
+    override fun getItemCount() = data.size
+
+    override fun onBindViewHolder(h: VH, i: Int, payloads: MutableList<Any>) {
+        if (payloads.isEmpty()) onBindViewHolder(h, i) else bindNow(h, data[i])
+    }
+
+    override fun onBindViewHolder(h: VH, i: Int) {
+        val item = data[i]
+        h.num.text = (i + 1).toString()
+        h.name.text = item.name
+        val logo = item.logo
+        if (logo.isNullOrBlank()) {
+            h.logo.dispose()
+            h.logo.setImageDrawable(null)
+        } else {
+            h.logo.load(logo) { size(120, 120) }
+        }
+        bindNow(h, item)
+        // Pede a programação atual deste canal (fora do layout, para não conflitar com a tela).
+        if (!nowProgs.containsKey(item.id)) h.itemView.post { onNeedEpg(item) }
+    }
+
+    private fun bindNow(h: VH, item: Item) {
+        val loaded = nowProgs.containsKey(item.id)
+        val now = nowProgs[item.id]
+        h.now.text = when {
+            now != null -> now.title
+            loaded -> "Ao vivo"
+            else -> " "
+        }
+        if (now != null && now.stop > now.start) {
+            val t = System.currentTimeMillis() / 1000
+            h.pb.progress = (((t - now.start) * 1000) / (now.stop - now.start)).toInt().coerceIn(0, 1000)
+            h.pb.visibility = View.VISIBLE
+        } else {
+            h.pb.visibility = View.GONE
+        }
+    }
+
+    companion object {
+        private const val PAYLOAD_NOW = "now"
     }
 }

@@ -7,7 +7,6 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -18,11 +17,10 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 
 @UnstableApi
-class PlayerActivity : AppCompatActivity() {
+class PlayerActivity : TvActivity() {
 
     private var player: ExoPlayer? = null
     private lateinit var view: PlayerView
@@ -57,14 +55,21 @@ class PlayerActivity : AppCompatActivity() {
         menu = findViewById(R.id.menu)
         rvMenuCats = findViewById(R.id.rvMenuCats)
         rvMenuChannels = findViewById(R.id.rvMenuChannels)
-        rvMenuCats.layoutManager = LinearLayoutManager(this)
-        rvMenuChannels.layoutManager = LinearLayoutManager(this)
+        val catLm = TvLinearLayoutManager(this)
+        catLm.nav.keyline = Keyline.CENTER
+        catLm.nav.escapeTop = false
+        rvMenuCats.layoutManager = catLm
+        val chLm = TvLinearLayoutManager(this)
+        chLm.nav.keyline = Keyline.CENTER
+        chLm.nav.escapeTop = false
+        chLm.nav.escapeRight = false
+        // Seta esquerda na lista de canais volta às categorias do menu.
+        chLm.nav.onLeftEdge = { Ui.focusRow(rvMenuCats, menuCatIndex) }
+        rvMenuChannels.layoutManager = chLm
         rvMenuCats.adapter = menuCatAdapter
         rvMenuChannels.adapter = menuChannelAdapter
         rvMenuCats.itemAnimator = null
         rvMenuChannels.itemAnimator = null
-        // Seta esquerda na lista de canais volta às categorias do menu.
-        menuChannelAdapter.onLeftEdge = { Ui.focusRow(rvMenuCats, menuCatIndex) }
         index = Store.playIndex
         resumeMs = Resume.pos
         Resume.pos = 0L
@@ -182,11 +187,13 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun openMenu() {
         val c = Store.cache[Kind.LIVE] ?: return
-        menuCats = listOf(Cat("*", "Todos")) + c.cats.filter { c.byCat.containsKey(it.id) }
+        menuCats = listOf(Cat("*", "Todos")) + c.nonEmptyCats
         // Abre na categoria do canal que está tocando (ou em "Todos").
         val current = Store.playList.getOrNull(index)
         menuCatIndex = menuCats.indexOfFirst { it.id == current?.cat }.takeIf { it >= 0 } ?: 0
-        menuCatAdapter.setData(menuCats, menuCatIndex)
+        val counts = HashMap(c.counts)
+        counts["*"] = c.items.size
+        menuCatAdapter.setData(menuCats, menuCatIndex, counts)
         menu.visibility = View.VISIBLE
         showMenuCategory(menuCatIndex)
         rvMenuCats.post { Ui.focusRow(rvMenuCats, menuCatIndex) }
@@ -225,11 +232,6 @@ class PlayerActivity : AppCompatActivity() {
         if (menuOpen) {
             when (event.keyCode) {
                 KeyEvent.KEYCODE_BACK -> { hideMenu(); return true }
-                // Descer no último canal fica nele (não volta ao topo).
-                KeyEvent.KEYCODE_DPAD_DOWN -> {
-                    val vh = currentFocus?.let { rvMenuChannels.findContainingViewHolder(it) }
-                    if (vh != null && vh.bindingAdapterPosition == menuChannels.size - 1) return true
-                }
                 // Seta esquerda na coluna de categorias fecha o menu (volta ao vídeo).
                 KeyEvent.KEYCODE_DPAD_LEFT ->
                     if (rvMenuCats.hasFocus()) { hideMenu(); return true }
@@ -239,6 +241,10 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         if (Store.zap) {
+            // Segurar a seta não troca dezenas de canais seguidos: um canal por toque.
+            if (event.repeatCount > 0 && (event.keyCode == KeyEvent.KEYCODE_DPAD_UP || event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN)) {
+                return true
+            }
             when (event.keyCode) {
                 KeyEvent.KEYCODE_DPAD_LEFT -> if (canOpenMenu()) { openMenu(); return true }
                 KeyEvent.KEYCODE_DPAD_UP -> { zap(-1); return true }

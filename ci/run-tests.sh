@@ -1,0 +1,20 @@
+#!/bin/bash
+# Instala o app e os testes no emulador, roda e guarda o relatório e as capturas de tela.
+set -x
+mkdir -p out/shots
+adb wait-for-device
+adb shell settings put global window_animation_scale 0.5
+adb install -r -g app/build/outputs/apk/debug/app-debug.apk
+adb install -r -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb logcat -c
+adb shell am instrument -w -r br.gamaflix.test/androidx.test.runner.AndroidJUnitRunner > out/test.log 2>&1
+adb logcat -d -v time > out/logcat.txt 2>&1
+adb pull /sdcard/Android/data/br.gamaflix/files/shots out/ || true
+cat out/test.log
+# Resultado: falha se houver testes falhando ou o processo tiver caído.
+if grep -q "OK (" out/test.log && ! grep -q "FAILURES\|Process crashed\|INSTRUMENTATION_FAILED" out/test.log; then
+  echo "TESTES OK" > out/status.txt
+  exit 0
+fi
+echo "TESTES FALHARAM" > out/status.txt
+exit 1

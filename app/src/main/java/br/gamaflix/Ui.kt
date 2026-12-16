@@ -1,44 +1,61 @@
 package br.gamaflix
 
 import android.content.Intent
-import android.view.KeyEvent
+import android.graphics.Outline
 import android.view.View
+import android.view.ViewOutlineProvider
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.RecyclerView
+import coil.dispose
+import coil.load
 
-/** Elementos visuais compartilhados: barra superior e animação de foco. */
+/** Elementos visuais compartilhados: barra superior, animação de foco, imagens. */
 object Ui {
 
-    /** Cresce levemente o item focado, com transição suave. */
-    fun focusScale(v: View, focused: Boolean) {
+    /** Cresce o item focado, com transição suave. */
+    fun focusScale(v: View, focused: Boolean, scale: Float = 1.06f) {
         v.animate().cancel()
-        val s = if (focused) 1.05f else 1f
-        v.animate().scaleX(s).scaleY(s).setDuration(140).start()
+        val s = if (focused) scale else 1f
+        v.animate().scaleX(s).scaleY(s).translationZ(if (focused) 8f else 0f).setDuration(150).start()
+    }
+
+    /** Recorta a view com cantos arredondados (capas, prévia de vídeo). */
+    fun round(v: View, radiusDp: Float) {
+        val r = radiusDp * v.resources.displayMetrics.density
+        v.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                outline.setRoundRect(0, 0, view.width, view.height, r)
+            }
+        }
+        v.clipToOutline = true
     }
 
     /**
-     * Teclas nas bordas de uma lista ou grade:
-     * - descer no último item fica nele (não volta ao menu);
-     * - seta esquerda na primeira coluna chama `onLeft` (ex.: volta à categoria atual).
+     * Carrega uma imagem; sem imagem (ou com erro), mostra `fallback` (o nome do título).
+     * `w`/`h` limitam o tamanho decodificado (economiza memória da TV).
      */
-    fun edgeKeys(v: View, pos: Int, count: Int, span: Int, onLeft: (() -> Unit)?) {
-        v.setOnKeyListener { _, code, ev ->
-            if (ev.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
-            when (code) {
-                KeyEvent.KEYCODE_DPAD_DOWN -> pos + span >= count
-                KeyEvent.KEYCODE_DPAD_LEFT ->
-                    if (onLeft != null && pos % span == 0) {
-                        onLeft()
-                        true
-                    } else false
-                else -> false
-            }
+    fun image(img: ImageView, url: String?, fallback: TextView?, w: Int, h: Int) {
+        if (url.isNullOrBlank()) {
+            img.dispose()
+            img.setImageDrawable(null)
+            fallback?.visibility = View.VISIBLE
+            return
+        }
+        fallback?.visibility = View.VISIBLE
+        img.load(url) {
+            size(w, h)
+            listener(
+                onSuccess = { _, _ -> fallback?.visibility = View.GONE },
+                onError = { _, _ -> fallback?.visibility = View.VISIBLE }
+            )
         }
     }
 
-    /** Foco na linha `i` de uma lista de categorias (rola até ela se ainda não estiver visível). */
+    /** Foco na linha `i` de uma lista (rola até ela se ainda não estiver visível). */
     fun focusRow(rv: RecyclerView, i: Int) {
+        if (i < 0) return
         val vh = rv.findViewHolderForAdapterPosition(i)
         if (vh != null) {
             vh.itemView.requestFocus()
@@ -54,18 +71,12 @@ object Ui {
             R.id.navSearch, R.id.navHome, R.id.navLive,
             R.id.navMovies, R.id.navSeries, R.id.navSettings
         )
-        pills.forEach { id ->
-            a.findViewById<TextView>(id).apply {
-                isSelected = id == selected
-                setOnFocusChangeListener { v, f -> focusScale(v, f) }
-            }
-        }
+        pills.forEach { id -> a.findViewById<TextView>(id).isSelected = id == selected }
         a.findViewById<TextView>(R.id.navSearch).setOnClickListener {
             if (selected != R.id.navSearch) go(a, SearchActivity::class.java)
         }
         a.findViewById<TextView>(R.id.navHome).setOnClickListener {
-            if (a is HomeActivity) a.findViewById<RecyclerView>(R.id.rvRows).smoothScrollToPosition(0)
-            else goHome(a)
+            if (a is HomeActivity) a.scrollToTop() else goHome(a)
         }
         a.findViewById<TextView>(R.id.navLive).setOnClickListener {
             if (selected != R.id.navLive) go(a, LiveActivity::class.java)
@@ -86,10 +97,9 @@ object Ui {
     }
 
     /** Abre outra seção. Quem está no Início fica por baixo, para o botão voltar funcionar. */
-    private fun go(a: AppCompatActivity, cls: Class<*>, kind: Kind? = null, search: Boolean = false) {
+    private fun go(a: AppCompatActivity, cls: Class<*>, kind: Kind? = null) {
         val i = Intent(a, cls)
         if (kind != null) i.putExtra("kind", kind.name)
-        if (search) i.putExtra("search", true)
         a.startActivity(i)
         if (a !is HomeActivity) a.finish()
     }
@@ -97,5 +107,17 @@ object Ui {
     private fun goHome(a: AppCompatActivity) {
         a.startActivity(Intent(a, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP))
         a.finish()
+    }
+
+    /** Nome da categoria de um item (as categorias do Xtream são números). */
+    fun catName(item: Item): String {
+        val c = Store.cache[item.kind] ?: return ""
+        return c.cats.firstOrNull { it.id == item.cat }?.name ?: item.cat
+    }
+
+    fun kindLabel(k: Kind) = when (k) {
+        Kind.LIVE -> "AO VIVO"
+        Kind.MOVIE -> "FILME"
+        Kind.SERIES -> "SÉRIE"
     }
 }

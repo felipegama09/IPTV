@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Top 10: número grande à esquerda da capa; o número acende quando o cartão é focado. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="bottom"
+    android:orientation="horizontal">
+
+    <TextView
+        android:id="@+id/rank"
+        android:layout_width="58dp"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="-12dp"
+        android:duplicateParentState="true"
+        android:fontFamily="@font/poppins_extrabold"
+        android:gravity="end"
+        android:includeFontPadding="false"
+        android:shadowColor="#000000"
+        android:shadowRadius="10"
+        android:textColor="@color/rank_text"
+        android:textSize="76sp" />
+
+    <FrameLayout
+        android:id="@+id/frame"
+        android:layout_width="104dp"
+        android:layout_height="156dp"
+        android:background="@drawable/bg_poster"
+        android:duplicateParentState="true"
+        android:foreground="@drawable/fg_focus">
+
+        <TextView
+            android:id="@+id/fallback"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:ellipsize="end"
+            android:fontFamily="@font/poppins_bold"
+            android:gravity="center"
+            android:maxLines="4"
+            android:padding="10dp"
+            android:textColor="@color/muted"
+            android:textSize="13sp" />
+
+        <ImageView
+            android:id="@+id/img"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop" />
+    </FrameLayout>
+</LinearLayout>

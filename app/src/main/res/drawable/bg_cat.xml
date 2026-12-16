@@ -2,29 +2,20 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
         <shape>
-            <solid android:color="@color/accent" />
-            <corners android:radius="4dp" />
+            <solid android:color="@color/text" />
+            <corners android:radius="6dp" />
         </shape>
     </item>
     <item android:state_selected="true">
-        <layer-list>
-            <item>
-                <shape>
-                    <solid android:color="@color/surface2" />
-                    <corners android:radius="4dp" />
-                </shape>
-            </item>
-            <item android:width="4dp" android:gravity="start">
-                <shape>
-                    <solid android:color="@color/accent" />
-                </shape>
-            </item>
-        </layer-list>
+        <shape>
+            <solid android:color="#40E50914" />
+            <corners android:radius="6dp" />
+        </shape>
     </item>
     <item>
         <shape>
             <solid android:color="@android:color/transparent" />
-            <corners android:radius="4dp" />
+            <corners android:radius="6dp" />
         </shape>
     </item>
 </selector>

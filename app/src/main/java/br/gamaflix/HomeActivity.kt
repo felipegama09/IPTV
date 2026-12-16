@@ -9,49 +9,53 @@ import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import coil.dispose
 import coil.load
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
-/** Um cartão de faixa. `item` alimenta o destaque; `rank` mostra #1, #2... */
+/** Estilo dos cartões de uma faixa. */
+enum class CardStyle { POSTER, WIDE, RANK }
+
+/** Um cartão de faixa. `item` alimenta o destaque. */
 class RowCard(
     val title: String,
     val logo: String?,
     val item: Item?,
-    val sub: String?,
-    val rank: Int?,
+    val sub: String? = null,
+    val badge: String? = null,
+    val rank: Int? = null,
     val onClick: () -> Unit
 )
 
-class RowData(
-    val title: String,
-    val cards: List<RowCard>,
-    val wide: Boolean,
-    val onTitle: (() -> Unit)?
-)
+class RowData(val title: String, val cards: List<RowCard>, val style: CardStyle)
 
-class HomeActivity : AppCompatActivity() {
+class HomeActivity : TvActivity() {
 
     private lateinit var rvRows: RecyclerView
     private lateinit var progress: View
     private lateinit var heroBg: ImageView
+    private lateinit var heroPoster: ImageView
+    private lateinit var tvHeroKind: TextView
     private lateinit var tvHeroTitle: TextView
     private lateinit var tvHeroMeta: TextView
     private lateinit var tvHeroPlot: TextView
     private lateinit var tvHeroNext: TextView
+    private lateinit var rowsLm: TvLinearLayoutManager
     private val rowAdapter = RowAdapter { card -> showHero(card) }
     private var job: Job? = null
     private var heroJob: Job? = null
     private var heroKey: String? = null
+    private var heroImageKey: String? = null
     private val heroInfo = HashMap<String, MediaInfo>()
+    /** Assinatura do histórico usado na última montagem das faixas. */
+    private var historyStamp: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -66,146 +70,182 @@ class HomeActivity : AppCompatActivity() {
         rvRows = findViewById(R.id.rvRows)
         progress = findViewById(R.id.progress)
         heroBg = findViewById(R.id.heroBg)
+        heroPoster = findViewById(R.id.heroPoster)
+        tvHeroKind = findViewById(R.id.tvHeroKind)
         tvHeroTitle = findViewById(R.id.tvHeroTitle)
         tvHeroMeta = findViewById(R.id.tvHeroMeta)
         tvHeroPlot = findViewById(R.id.tvHeroPlot)
         tvHeroNext = findViewById(R.id.tvHeroNext)
-        rvRows.layoutManager = LinearLayoutManager(this)
+        Ui.round(heroPoster, 8f)
+
+        rowsLm = TvLinearLayoutManager(this)
+        rowsLm.nav.keyline = Keyline.START
+        rowsLm.nav.escapeTop = true
+        // Ao trocar de faixa, o foco vai para o cartão mais próximo na horizontal.
+        rowsLm.nav.focusInto = { row, focused -> TvFocusLogic.nearestIn(row, focused, R.id.rvCards) }
+        rvRows.layoutManager = rowsLm
         rvRows.adapter = rowAdapter
         rvRows.itemAnimator = null
+        rvRows.setItemViewCacheSize(4)
 
         Ui.bindTopBar(this, R.id.navHome)
         tvHeroTitle.text = "GamaFlix"
-        tvHeroPlot.text = "Escolha um título para ver a sinopse e o EPG."
+        tvHeroMeta.text = "Filmes, séries e canais ao vivo"
+        tvHeroPlot.text = "Escolha um título para ver os detalhes."
     }
 
     override fun onResume() {
         super.onResume()
-        loadRows()
+        // Só remonta as faixas se o histórico mudou (assim o foco não se perde ao voltar).
+        val stamp = History.all(this).let { h -> "${h.size}:${h.firstOrNull()?.at ?: 0}" }
+        if (stamp != historyStamp || rowAdapter.itemCount == 0) {
+            historyStamp = stamp
+            loadRows()
+        }
         if (Store.openSettings) {
             Store.openSettings = false
             openSettings()
         }
     }
 
-    /** Faixas da Início: assistidos, canais, destaques numerados de filmes e séries. */
+    fun scrollToTop() {
+        rvRows.scrollToPosition(0)
+        rvRows.post { rvRows.findViewHolderForAdapterPosition(0)?.itemView?.findViewById<RecyclerView>(R.id.rvCards)?.getChildAt(0)?.requestFocus() }
+    }
+
+    /** Faixas da Início. Catálogos são baixados fora da tela; listas são montadas em segundo plano. */
     private fun loadRows() {
         val source = Store.source ?: return
         job?.cancel()
         progress.visibility = View.VISIBLE
         job = lifecycleScope.launch {
-            val rows = ArrayList<RowData>()
+            var rows: List<RowData> = emptyList()
             try {
                 val recent = History.all(this@HomeActivity)
-
-                val vod = recent.filter { it.kind != Kind.LIVE }.take(20)
-                if (vod.isNotEmpty()) {
-                    rows.add(
-                        RowData(
-                            "Filmes e séries assistidos recentemente",
-                            vod.map { h ->
-                                val item = Item(h.id, h.name, h.logo, "", h.url, h.kind)
-                                RowCard(h.name, h.logo, item, "Parou em ${fmt(h.pos)}", null) {
-                                    if (h.kind == Kind.SERIES) playResume(item, h.pos) else openDetail(item)
-                                }
-                            },
-                            wide = true,
-                            onTitle = null
-                        )
-                    )
-                }
-
-                val live = recent.filter { it.kind == Kind.LIVE }.take(20)
-                val channels: List<Item>
-                val channelTitle: String
-                if (live.isNotEmpty()) {
-                    channels = live.map { h -> Item(h.id, h.name, h.logo, "", h.url, Kind.LIVE) }
-                    channelTitle = "Canais assistidos recentemente"
-                } else {
-                    val all = Store.cache[Kind.LIVE] ?: source.load(Kind.LIVE).also { Store.cache[Kind.LIVE] = it }
-                    val telecine = all.cats.filter { it.name.contains("telecine", ignoreCase = true) }.map { it.id }.toSet()
-                    channels = all.items.filter { it.cat in telecine }.take(20)
-                    channelTitle = "Canais Telecine"
-                }
-                if (channels.isNotEmpty()) {
-                    rows.add(
-                        RowData(
-                            channelTitle,
-                            channels.mapIndexed { i, ch -> RowCard(ch.name, ch.logo, ch, null, null) { playChannels(channels, i) } },
-                            wide = true,
-                            onTitle = { openSection(Kind.LIVE) }
-                        )
-                    )
-                }
-
+                val live = Store.cache[Kind.LIVE] ?: source.load(Kind.LIVE).also { Store.cache[Kind.LIVE] = it }
                 val movies = Store.cache[Kind.MOVIE] ?: source.load(Kind.MOVIE).also { Store.cache[Kind.MOVIE] = it }
-                rows.add(
-                    RowData(
-                        "Filmes em destaque hoje",
-                        movies.items.take(10).mapIndexed { i, m ->
-                            RowCard(m.name, m.logo, m, null, i + 1) { openDetail(m) }
-                        },
-                        wide = false,
-                        onTitle = { openSection(Kind.MOVIE) }
-                    )
-                )
-
                 val series = Store.cache[Kind.SERIES] ?: source.load(Kind.SERIES).also { Store.cache[Kind.SERIES] = it }
-                rows.add(
-                    RowData(
-                        "Séries em destaque hoje",
-                        series.items.take(10).mapIndexed { i, s ->
-                            RowCard(s.name, s.logo, s, null, i + 1) { openDetail(s) }
-                        },
-                        wide = false,
-                        onTitle = { openSection(Kind.SERIES) }
-                    )
-                )
+                rows = withContext(Dispatchers.Default) { buildRows(recent, live, movies, series) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Toast.makeText(this@HomeActivity, "Falha ao carregar: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@HomeActivity, "Falha ao carregar: ${e.message ?: e.javaClass.simpleName}", Toast.LENGTH_LONG).show()
             } finally {
                 progress.visibility = View.GONE
             }
             rowAdapter.set(rows)
             if (heroKey == null) rows.firstOrNull()?.cards?.firstOrNull()?.let { showHero(it) }
+            // Primeiro cartão já focado: o controle funciona assim que a tela abre.
+            rvRows.post {
+                val f = currentFocus
+                if (f == null || TOP_IDS.contains(f.id)) {
+                    rvRows.findViewHolderForAdapterPosition(0)?.itemView
+                        ?.findViewById<RecyclerView>(R.id.rvCards)?.getChildAt(0)?.requestFocus()
+                }
+            }
         }
     }
 
-    /** Atualiza o destaque com o item focado (com pequeno atraso, para não carregar a cada tecla). */
+    private fun buildRows(recent: List<Hist>, live: Catalog, movies: Catalog, series: Catalog): List<RowData> {
+        val rows = ArrayList<RowData>()
+
+        val vod = recent.filter { it.kind != Kind.LIVE }.take(20)
+        if (vod.isNotEmpty()) {
+            rows.add(RowData("Continuar assistindo", vod.map { h ->
+                val item = Item(h.id, h.name, h.logo, "", h.url, h.kind)
+                RowCard(h.name, h.logo, item, badge = "▶ ${fmt(h.pos)}") {
+                    if (h.kind == Kind.SERIES) playResume(item, h.pos) else openDetail(item)
+                }
+            }, CardStyle.POSTER))
+        }
+
+        val seen = recent.filter { it.kind == Kind.LIVE }.take(20)
+        val channels: List<Item>
+        val channelTitle: String
+        if (seen.isNotEmpty()) {
+            channels = seen.map { h -> Item(h.id, h.name, h.logo, "", h.url, Kind.LIVE) }
+            channelTitle = "Canais que você assistiu"
+        } else {
+            val telecine = live.cats.filter { it.name.contains("telecine", ignoreCase = true) }.map { it.id }.toSet()
+            val tc = if (telecine.isEmpty()) emptyList() else live.items.filter { it.cat in telecine }.take(20)
+            channels = tc.ifEmpty { live.items.take(20) }
+            channelTitle = if (tc.isNotEmpty()) "Canais Telecine" else "Canais ao vivo"
+        }
+        if (channels.isNotEmpty()) {
+            rows.add(RowData(channelTitle, channels.mapIndexed { i, ch ->
+                RowCard(ch.name, ch.logo, ch, sub = "Ao vivo", badge = "AO VIVO") { playChannels(channels, i) }
+            }, CardStyle.WIDE))
+        }
+
+        val newMovies = movies.recent(40)
+        if (newMovies.isNotEmpty()) {
+            rows.add(RowData("Top 10 filmes", newMovies.take(10).mapIndexed { i, m ->
+                RowCard(m.name, m.logo, m, rank = i + 1) { openDetail(m) }
+            }, CardStyle.RANK))
+            if (newMovies.size > 10) rows.add(RowData("Lançamentos em filmes", newMovies.drop(10).map { m ->
+                RowCard(m.name, m.logo, m, badge = "NOVO") { openDetail(m) }
+            }, CardStyle.POSTER))
+        }
+
+        val newSeries = series.recent(40)
+        if (newSeries.isNotEmpty()) {
+            rows.add(RowData("Top 10 séries", newSeries.take(10).mapIndexed { i, s ->
+                RowCard(s.name, s.logo, s, rank = i + 1) { openDetail(s) }
+            }, CardStyle.RANK))
+            if (newSeries.size > 10) rows.add(RowData("Séries novas", newSeries.drop(10).map { s ->
+                RowCard(s.name, s.logo, s, badge = "NOVO") { openDetail(s) }
+            }, CardStyle.POSTER))
+        }
+
+        // Algumas categorias de filmes com bastante conteúdo.
+        movies.nonEmptyCats
+            .filter { (movies.counts[it.id] ?: 0) >= 8 }
+            .take(4)
+            .forEach { cat ->
+                val list = movies.byCat[cat.id].orEmpty().take(24)
+                rows.add(RowData(cat.name, list.map { m -> RowCard(m.name, m.logo, m) { openDetail(m) } }, CardStyle.POSTER))
+            }
+        return rows
+    }
+
+    /** Atualiza o destaque com o item focado. Texto na hora; sinopse e imagem com pequeno atraso. */
     private fun showHero(card: RowCard) {
         val item = card.item ?: return
         val key = "${item.kind}:${item.id}"
         if (heroKey == key) return
         heroKey = key
+        tvHeroKind.text = Ui.kindLabel(item.kind)
         tvHeroTitle.text = item.name
-        tvHeroMeta.text = when (item.kind) {
-            Kind.LIVE -> "Canal ao vivo"
-            Kind.MOVIE -> "Filme"
-            Kind.SERIES -> "Série"
+        val cat = Ui.catName(item)
+        tvHeroMeta.text = cat
+        tvHeroPlot.text = ""
+        tvHeroNext.visibility = View.GONE
+        if (item.kind == Kind.LIVE) {
+            heroPoster.visibility = View.GONE
+        } else {
+            heroPoster.visibility = View.VISIBLE
+            heroPoster.load(item.logo) { size(256, 384) }
         }
-        tvHeroNext.text = ""
-        tvHeroPlot.text = "Carregando..."
         heroJob?.cancel()
         heroJob = lifecycleScope.launch {
-            delay(350)
+            delay(320)
             val hero = try {
                 loadHero(item)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Hero("Não foi possível carregar a sinopse.", "", "", null)
+                Hero("", "", "", null, false)
             }
             if (heroKey != key) return@launch
-            tvHeroPlot.text = hero.plot.ifBlank { "Sinopse não disponível." }
-            if (hero.meta.isNotBlank()) tvHeroMeta.text = hero.meta
+            tvHeroPlot.text = hero.plot
+            if (hero.meta.isNotBlank()) tvHeroMeta.text = listOf(hero.meta, cat).filter { it.isNotBlank() }.joinToString("  •  ")
             tvHeroNext.text = hero.next
-            hero.image?.takeIf { it.isNotBlank() }?.let { setHeroImage(it, key) }
+            tvHeroNext.visibility = if (hero.next.isBlank()) View.GONE else View.VISIBLE
+            setHeroImage(hero.image, hero.isBackdrop, key)
         }
     }
 
-    private class Hero(val plot: String, val meta: String, val next: String, val image: String?)
+    private class Hero(val plot: String, val meta: String, val next: String, val image: String?, val isBackdrop: Boolean)
 
     /** Canais: programa atual e próximo do EPG. Filmes e séries: sinopse e ficha técnica. */
     private suspend fun loadHero(item: Item): Hero {
@@ -215,14 +255,13 @@ class HomeActivity : AppCompatActivity() {
             val now = progs.firstOrNull { t >= it.start && t < it.stop }
             val next = progs.firstOrNull { it.start >= (now?.stop ?: t) }
             val plot = when {
-                now == null -> "Sem programação no momento."
-                now.desc.isNotBlank() -> now.desc
+                now == null -> ""
+                now.desc.isNotBlank() -> "${now.title} — ${now.desc}"
                 else -> now.title
             }
-            val meta = if (now == null) "Canal ao vivo"
-            else "AGORA  ·  ${now.title}  ·  ${hm(now.start)} – ${hm(now.stop)}"
-            val nextText = if (next == null) "" else "A SEGUIR  ·  ${next.title}  ·  ${hm(next.start)}"
-            return Hero(plot, meta, nextText, item.logo)
+            val meta = if (now == null) "" else "Agora ${hm(now.start)} – ${hm(now.stop)}"
+            val nextText = if (next == null) "" else "A seguir: ${next.title}  ·  ${hm(next.start)}"
+            return Hero(plot, meta, nextText, item.logo, false)
         }
         val key = "${item.kind}:${item.id}"
         val info = heroInfo[key] ?: Store.source!!.info(item).also { heroInfo[key] = it }
@@ -232,17 +271,39 @@ class HomeActivity : AppCompatActivity() {
             if (info.rating.isNotBlank()) "★ ${info.rating}" else "",
             info.genre
         ).filter { it.isNotBlank() }.joinToString("  •  ")
-        return Hero(info.plot, meta, "", info.backdrop ?: info.poster ?: item.logo)
+        val backdrop = info.backdrop
+        return if (!backdrop.isNullOrBlank()) Hero(info.plot, meta, "", backdrop, true)
+        else Hero(info.plot, meta, "", info.poster ?: item.logo, false)
     }
 
     private fun hm(sec: Long): String =
         java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(sec * 1000))
 
-    /** Troca a imagem de fundo com transição suave. */
-    private fun setHeroImage(url: String, key: String) {
-        heroBg.animate().alpha(0f).setDuration(150).withEndAction {
-            if (heroKey == key) heroBg.load(url) { crossfade(false) }
-            heroBg.animate().alpha(0.55f).setDuration(250).start()
+    /**
+     * Fundo do destaque, com transição suave e zoom lento.
+     * Sem imagem de fundo própria, usa a capa em baixa resolução: ampliada, ela fica desfocada.
+     */
+    private fun setHeroImage(url: String?, isBackdrop: Boolean, key: String) {
+        val imgKey = "$url|$isBackdrop"
+        if (imgKey == heroImageKey) return
+        heroImageKey = imgKey
+        heroBg.animate().cancel()
+        heroBg.animate().alpha(0f).setDuration(160).withEndAction {
+            if (heroKey != key) return@withEndAction
+            if (url.isNullOrBlank()) {
+                heroBg.setImageDrawable(null)
+                return@withEndAction
+            }
+            heroBg.load(url) {
+                if (isBackdrop) size(1280, 720) else size(24, 36)
+                listener(onSuccess = { _, _ ->
+                    heroBg.scaleX = 1f
+                    heroBg.scaleY = 1f
+                    heroBg.animate().alpha(if (isBackdrop) 0.85f else 0.6f).setDuration(300).withEndAction {
+                        heroBg.animate().scaleX(1.08f).scaleY(1.08f).setDuration(9000).start()
+                    }.start()
+                })
+            }
         }.start()
     }
 
@@ -254,20 +315,12 @@ class HomeActivity : AppCompatActivity() {
         return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%02d:%02d".format(m, sec)
     }
 
-    private fun openSection(k: Kind) {
-        if (k == Kind.LIVE) {
-            startActivity(Intent(this, LiveActivity::class.java))
-        } else {
-            startActivity(Intent(this, MainActivity::class.java).putExtra("kind", k.name))
-        }
-    }
-
     private fun openDetail(item: Item) {
         Pick.item = item
         startActivity(Intent(this, DetailActivity::class.java))
     }
 
-    /** Continua um episódio ou filme de onde parou (sem abrir a tela de detalhes). */
+    /** Continua um episódio de onde parou (sem abrir a tela de detalhes). */
     private fun playResume(item: Item, pos: Long) {
         Store.playList = listOf(item)
         Store.playIndex = 0
@@ -277,7 +330,7 @@ class HomeActivity : AppCompatActivity() {
         startActivity(Intent(this, PlayerActivity::class.java))
     }
 
-    /** Assiste um canal em tela cheia; OK/setas trocam entre os canais da lista. */
+    /** Assiste um canal em tela cheia; setas trocam entre os canais da lista. */
     private fun playChannels(list: List<Item>, index: Int) {
         Store.playList = list
         Store.playIndex = index
@@ -307,7 +360,7 @@ class HomeActivity : AppCompatActivity() {
             .show()
     }
 
-    /** Descarta o cache e baixa a lista de novo (quando o provedor atualizou o conteúdo). */
+    /** Descarta o cache e baixa a lista de novo. */
     private fun refreshList() {
         Store.cache.clear()
         heroInfo.clear()
@@ -315,7 +368,6 @@ class HomeActivity : AppCompatActivity() {
         loadRows()
     }
 
-    /** Abre o login já preenchido para trocar servidor, usuário ou senha. */
     private fun editList() {
         startActivity(Intent(this, LoginActivity::class.java).putExtra("edit", true))
     }
@@ -327,6 +379,7 @@ class HomeActivity : AppCompatActivity() {
             .setPositiveButton("Apagar") { _, _ ->
                 History.clear(this)
                 Toast.makeText(this, "Histórico apagado", Toast.LENGTH_SHORT).show()
+                historyStamp = null
                 loadRows()
             }
             .setNegativeButton("Cancelar", null)
@@ -358,11 +411,19 @@ class HomeActivity : AppCompatActivity() {
             .setCancelable(false)
             .show()
     }
+
+    companion object {
+        private val TOP_IDS = setOf(
+            R.id.navSearch, R.id.navHome, R.id.navLive, R.id.navMovies, R.id.navSeries, R.id.navSettings
+        )
+    }
 }
 
+/** Faixas (linhas) da Início e da Pesquisa. */
 class RowAdapter(private val onFocusCard: (RowCard) -> Unit) : RecyclerView.Adapter<RowAdapter.VH>() {
 
     private var rows: List<RowData> = emptyList()
+    private val pool = RecyclerView.RecycledViewPool()
 
     fun set(r: List<RowData>) {
         rows = r
@@ -374,71 +435,89 @@ class RowAdapter(private val onFocusCard: (RowCard) -> Unit) : RecyclerView.Adap
         val cards: RecyclerView = v.findViewById(R.id.rvCards)
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-        VH(LayoutInflater.from(parent.context).inflate(R.layout.item_row, parent, false))
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+        val h = VH(LayoutInflater.from(parent.context).inflate(R.layout.item_row, parent, false))
+        val lm = TvLinearLayoutManager(parent.context, RecyclerView.HORIZONTAL)
+        lm.nav.keyline = Keyline.START
+        lm.nav.escapeLeft = false
+        h.cards.layoutManager = lm
+        h.cards.itemAnimator = null
+        h.cards.setRecycledViewPool(pool)
+        return h
+    }
 
     override fun getItemCount() = rows.size
 
     override fun onBindViewHolder(h: VH, i: Int) {
         val row = rows[i]
-        val onTitle = row.onTitle
-        h.title.text = if (onTitle != null) row.title + "  ›" else row.title
-        h.title.isFocusable = onTitle != null
-        h.title.setOnClickListener { onTitle?.invoke() }
-        h.cards.layoutManager = LinearLayoutManager(h.itemView.context, LinearLayoutManager.HORIZONTAL, false)
-        h.cards.adapter = CardAdapter(row.cards, row.wide, onFocusCard)
+        h.title.text = row.title
+        h.cards.adapter = CardAdapter(row.cards, row.style, onFocusCard)
     }
 }
 
 class CardAdapter(
     private val cards: List<RowCard>,
-    private val wide: Boolean,
+    private val style: CardStyle,
     private val onFocusCard: (RowCard) -> Unit
 ) : RecyclerView.Adapter<CardAdapter.VH>() {
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
+        val frame: View = v.findViewById(R.id.frame)
         val img: ImageView = v.findViewById(R.id.img)
-        val title: TextView = v.findViewById(R.id.title)
-        val sub: TextView = v.findViewById(R.id.sub)
-        val rank: TextView = v.findViewById(R.id.rank)
+        val fallback: TextView = v.findViewById(R.id.fallback)
+        val title: TextView? = v.findViewById(R.id.title)
+        val sub: TextView? = v.findViewById(R.id.sub)
+        val badge: TextView? = v.findViewById(R.id.badge)
+        val rank: TextView? = v.findViewById(R.id.rank)
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-        VH(LayoutInflater.from(parent.context).inflate(R.layout.item_card, parent, false))
+    override fun getItemViewType(position: Int) = style.ordinal
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+        val layout = when (CardStyle.values()[viewType]) {
+            CardStyle.POSTER -> R.layout.item_poster
+            CardStyle.WIDE -> R.layout.item_wide
+            CardStyle.RANK -> R.layout.item_rank
+        }
+        val v = LayoutInflater.from(parent.context).inflate(layout, parent, false)
+        val d = parent.resources.displayMetrics.density
+        val lp = RecyclerView.LayoutParams(v.layoutParams)
+        lp.marginEnd = (14 * d).toInt()
+        if (viewType == CardStyle.POSTER.ordinal) {
+            lp.width = (104 * d).toInt()
+            v.findViewById<View>(R.id.frame).layoutParams.height = (156 * d).toInt()
+            v.findViewById<View>(R.id.title).visibility = View.GONE
+        }
+        v.layoutParams = lp
+        val h = VH(v)
+        Ui.round(h.frame, 8f)
+        return h
+    }
 
     override fun getItemCount() = cards.size
 
     override fun onBindViewHolder(h: VH, i: Int) {
         val card = cards[i]
-        val d = h.itemView.resources.displayMetrics.density
-        val lp = RecyclerView.LayoutParams(
-            ((if (wide) 200 else 120) * d).toInt(),
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        )
-        lp.marginEnd = (12 * d).toInt()
-        h.itemView.layoutParams = lp
-        h.img.layoutParams.height = ((if (wide) 112 else 170) * d).toInt()
-        h.img.scaleType = ImageView.ScaleType.CENTER_CROP
-        h.title.text = card.title
-        h.sub.text = card.sub.orEmpty()
-        h.sub.visibility = if (card.sub.isNullOrBlank()) View.GONE else View.VISIBLE
-        h.rank.text = card.rank?.let { "#$it" }.orEmpty()
-        h.rank.visibility = if (card.rank == null) View.GONE else View.VISIBLE
-
-        val logo = card.logo
-        if (logo.isNullOrBlank()) {
-            h.img.dispose()
-            h.img.setImageResource(R.drawable.ph)
-        } else {
-            h.img.load(logo) {
-                size(480, 300)
-                placeholder(R.drawable.ph)
-                error(R.drawable.ph)
-            }
+        h.fallback.text = card.title
+        h.title?.text = card.title
+        h.sub?.let { s ->
+            s.text = card.sub.orEmpty()
+            s.visibility = if (card.sub.isNullOrBlank()) View.GONE else View.VISIBLE
         }
+        h.badge?.let { b ->
+            b.text = card.badge.orEmpty()
+            b.visibility = if (card.badge.isNullOrBlank()) View.GONE else View.VISIBLE
+        }
+        h.rank?.text = card.rank?.toString().orEmpty()
+        val wide = style == CardStyle.WIDE
+        if (wide) {
+            val pad = (14 * h.itemView.resources.displayMetrics.density).toInt()
+            h.img.setPadding(pad, pad, pad, pad)
+        }
+        Ui.image(h.img, card.logo, h.fallback, if (wide) 320 else 240, if (wide) 180 else 360)
         h.itemView.setOnClickListener { card.onClick() }
         h.itemView.setOnFocusChangeListener { v, f ->
-            Ui.focusScale(v, f)
+            Ui.focusScale(v, f, 1.08f)
             if (f) onFocusCard(card)
         }
     }

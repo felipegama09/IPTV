@@ -13,28 +13,50 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:orientation="horizontal"
-        android:paddingStart="32dp"
-        android:paddingTop="12dp"
-        android:paddingEnd="32dp"
-        android:paddingBottom="16dp">
+        android:paddingStart="48dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="40dp"
+        android:paddingBottom="20dp">
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvCats"
-            android:layout_width="220dp"
+        <!-- Categorias -->
+        <LinearLayout
+            android:layout_width="210dp"
             android:layout_height="match_parent"
-            android:clipToPadding="false" />
+            android:orientation="vertical">
 
+            <TextView
+                style="@style/SectionTitle"
+                android:text="Ao vivo" />
+
+            <TextView
+                android:id="@+id/tvSectionCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="@color/muted"
+                android:textSize="12sp" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvCats"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="12dp"
+                android:layout_weight="1"
+                android:clipToPadding="false" />
+        </LinearLayout>
+
+        <!-- Canais -->
         <FrameLayout
-            android:layout_width="0dp"
+            android:layout_width="300dp"
             android:layout_height="match_parent"
-            android:layout_marginStart="16dp"
-            android:layout_weight="1">
+            android:layout_marginStart="18dp">
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvChannels"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
+                android:paddingTop="4dp"
                 android:paddingBottom="16dp" />
 
             <TextView
@@ -42,28 +64,33 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
+                android:gravity="center"
                 android:textColor="@color/muted"
-                android:textSize="17sp"
+                android:textSize="15sp"
                 android:visibility="gone" />
 
             <ProgressBar
                 android:id="@+id/progress"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:layout_gravity="center"
-                android:indeterminate="true" />
+                android:indeterminate="true"
+                android:indeterminateTint="@color/accent" />
         </FrameLayout>
 
+        <!-- Prévia e guia -->
         <LinearLayout
-            android:layout_width="440dp"
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_marginStart="16dp"
+            android:layout_marginStart="22dp"
+            android:layout_weight="1"
             android:orientation="vertical">
 
             <FrameLayout
+                android:id="@+id/previewBox"
                 android:layout_width="match_parent"
-                android:layout_height="248dp"
-                android:background="#000000">
+                android:layout_height="176dp"
+                android:background="@drawable/bg_preview">
 
                 <androidx.media3.ui.PlayerView
                     android:id="@+id/preview"
@@ -71,7 +98,7 @@
                     android:layout_height="match_parent"
                     android:focusable="false"
                     app:resize_mode="fit"
-                    app:surface_type="surface_view"
+                    app:surface_type="texture_view"
                     app:use_controller="false" />
 
                 <TextView
@@ -81,72 +108,111 @@
                     android:layout_gravity="center"
                     android:text="Selecione um canal"
                     android:textColor="@color/muted"
-                    android:textSize="15sp" />
+                    android:textSize="14sp" />
+
+                <TextView
+                    style="@style/Badge"
+                    android:layout_gravity="top|start"
+                    android:layout_margin="8dp"
+                    android:text="AO VIVO" />
             </FrameLayout>
+
+            <TextView
+                android:id="@+id/tvChannelName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/poppins_semibold"
+                android:maxLines="1"
+                android:textColor="@color/accent"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tvNowTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="@font/poppins_bold"
+                android:maxLines="2"
+                android:textColor="@color/text"
+                android:textSize="18sp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/bg_panel"
-                android:orientation="vertical"
-                android:padding="18dp">
-
-                <TextView
-                    android:id="@+id/tvNowTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="@color/text"
-                    android:fontFamily="@font/poppins_semibold"
-                android:textSize="20sp"
-                    android:textStyle="bold" />
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
                 <TextView
                     android:id="@+id/tvNowTime"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
                     android:textColor="@color/muted"
-                    android:textSize="14sp" />
+                    android:textSize="12sp" />
 
-                <TextView
-                    android:id="@+id/tvNowDesc"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:ellipsize="end"
-                    android:maxLines="4"
-                    android:textColor="@color/text"
-                    android:textSize="14sp" />
-
-                <TextView
-                    android:id="@+id/tvNextTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="@color/text"
-                    android:textSize="15sp" />
-
-                <TextView
-                    android:id="@+id/tvNextTime"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:textColor="@color/muted"
-                    android:textSize="13sp" />
+                <ProgressBar
+                    android:id="@+id/pbNow"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="0dp"
+                    android:layout_height="3dp"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:max="1000"
+                    android:progressDrawable="@drawable/progress_red"
+                    android:visibility="invisible" />
             </LinearLayout>
 
             <TextView
-                android:id="@+id/btnEpg"
-                style="@style/TabText"
+                android:id="@+id/tvNowDesc"
                 android:layout_width="match_parent"
-                android:layout_marginTop="12dp"
-                android:layout_marginEnd="0dp"
-                android:text="Programação completa (EPG)" />
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:ellipsize="end"
+                android:lineSpacingExtra="2dp"
+                android:maxLines="3"
+                android:textColor="@color/text_soft"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/tvNextTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/text"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/tvNextTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/muted"
+                android:textSize="12sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btnFull"
+                    style="@style/Action"
+                    android:text="▶  Tela cheia" />
+
+                <TextView
+                    android:id="@+id/btnEpg"
+                    style="@style/Action"
+                    android:layout_marginEnd="0dp"
+                    android:text="Guia (EPG)" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

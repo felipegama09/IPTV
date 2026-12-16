@@ -10,16 +10,17 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 
 /** Busca em canais, filmes e séries. Os resultados aparecem enquanto a pessoa digita. */
-class SearchActivity : AppCompatActivity() {
+class SearchActivity : TvActivity() {
 
     private lateinit var etSearch: EditText
     private lateinit var tvHint: TextView
@@ -41,7 +42,10 @@ class SearchActivity : AppCompatActivity() {
         etSearch = findViewById(R.id.etSearch)
         tvHint = findViewById(R.id.tvSearchHint)
         rvResults = findViewById(R.id.rvResults)
-        rvResults.layoutManager = LinearLayoutManager(this)
+        val lm = TvLinearLayoutManager(this)
+        lm.nav.keyline = Keyline.START
+        lm.nav.focusInto = { row, focused -> TvFocusLogic.nearestIn(row, focused, R.id.rvCards) }
+        rvResults.layoutManager = lm
         rvResults.adapter = rowAdapter
         rvResults.itemAnimator = null
 
@@ -52,7 +56,7 @@ class SearchActivity : AppCompatActivity() {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {
                 handler.removeCallbacks(runSearch)
-                handler.postDelayed(runSearch, 250)
+                handler.postDelayed(runSearch, 300)
             }
             override fun afterTextChanged(s: Editable?) {}
         })
@@ -76,30 +80,39 @@ class SearchActivity : AppCompatActivity() {
             return
         }
         val source = Store.source ?: return
+        tvHint.text = "Buscando..."
+        tvHint.visibility = View.VISIBLE
         job = lifecycleScope.launch {
             try {
                 val live = Store.cache[Kind.LIVE] ?: source.load(Kind.LIVE).also { Store.cache[Kind.LIVE] = it }
                 val movies = Store.cache[Kind.MOVIE] ?: source.load(Kind.MOVIE).also { Store.cache[Kind.MOVIE] = it }
                 val series = Store.cache[Kind.SERIES] ?: source.load(Kind.SERIES).also { Store.cache[Kind.SERIES] = it }
 
-                val ch = live.items.filter { it.name.contains(q, ignoreCase = true) }.take(40)
-                val mv = movies.items.filter { it.name.contains(q, ignoreCase = true) }.take(40)
-                val sr = series.items.filter { it.name.contains(q, ignoreCase = true) }.take(40)
+                val found = withContext(Dispatchers.Default) {
+                    Triple(
+                        find(live.items, q),
+                        find(movies.items, q),
+                        find(series.items, q)
+                    )
+                }
+                val ch = found.first
+                val mv = found.second
+                val sr = found.third
 
                 val rows = ArrayList<RowData>()
-                if (ch.isNotEmpty()) rows.add(RowData("Canais", ch.mapIndexed { i, it ->
-                    RowCard(it.name, it.logo, it, null, null) { playChannels(ch, i) }
-                }, wide = true, onTitle = null))
-                if (mv.isNotEmpty()) rows.add(RowData("Filmes", mv.map { it ->
-                    RowCard(it.name, it.logo, it, null, null) { openDetail(it) }
-                }, wide = false, onTitle = null))
-                if (sr.isNotEmpty()) rows.add(RowData("Séries", sr.map { it ->
-                    RowCard(it.name, it.logo, it, null, null) { openDetail(it) }
-                }, wide = false, onTitle = null))
+                if (ch.isNotEmpty()) rows.add(RowData("Canais (${ch.size})", ch.mapIndexed { i, it ->
+                    RowCard(it.name, it.logo, it, badge = "AO VIVO") { playChannels(ch, i) }
+                }, CardStyle.WIDE))
+                if (mv.isNotEmpty()) rows.add(RowData("Filmes (${mv.size})", mv.map { it ->
+                    RowCard(it.name, it.logo, it) { openDetail(it) }
+                }, CardStyle.POSTER))
+                if (sr.isNotEmpty()) rows.add(RowData("Séries (${sr.size})", sr.map { it ->
+                    RowCard(it.name, it.logo, it) { openDetail(it) }
+                }, CardStyle.POSTER))
 
                 rowAdapter.set(rows)
+                tvHint.text = if (rows.isEmpty()) "Nenhum resultado para \"$q\"." else ""
                 tvHint.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
-                tvHint.text = "Nenhum resultado para \"$q\"."
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -108,6 +121,26 @@ class SearchActivity : AppCompatActivity() {
             }
         }
     }
+
+    /** Até 40 itens cujo nome contém o texto (ignora maiúsculas e acentos). */
+    private suspend fun find(items: List<Item>, q: String): List<Item> {
+        val needle = fold(q)
+        val out = ArrayList<Item>()
+        for ((n, it) in items.withIndex()) {
+            // Para logo se a pessoa digitou outra letra (esta busca foi cancelada).
+            if (n % 2000 == 0) yield()
+            if (fold(it.name).contains(needle)) {
+                out.add(it)
+                if (out.size >= 40) break
+            }
+        }
+        return out
+    }
+
+    private fun fold(s: String): String =
+        java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD)
+            .replace(ACCENTS, "")
+            .lowercase()
 
     private fun openDetail(item: Item) {
         Pick.item = item
@@ -125,5 +158,9 @@ class SearchActivity : AppCompatActivity() {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         super.onDestroy()
+    }
+
+    companion object {
+        private val ACCENTS = Regex("\\p{Mn}+")
     }
 }

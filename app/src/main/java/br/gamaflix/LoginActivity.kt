@@ -6,9 +6,14 @@ import android.view.View
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 
-class LoginActivity : AppCompatActivity() {
+class LoginActivity : TvActivity() {
+
+    companion object {
+        /** Lista M3U que já vem preenchida no primeiro acesso. */
+        const val DEFAULT_M3U =
+            "http://vinagre.one/get.php?username=46948969&password=195913&type=m3u_plus&output=ts"
+    }
 
     private var xtream = true
 
@@ -73,7 +78,10 @@ class LoginActivity : AppCompatActivity() {
             mode(cur["mode"] != "m3u")
             btn.text = "Salvar alterações"
         } else {
-            mode(true)
+            // Primeiro acesso: aba M3U com o link já preenchido; basta apertar Entrar.
+            mode(false)
+            etServer.setText(DEFAULT_M3U)
+            btn.requestFocus()
         }
     }
 

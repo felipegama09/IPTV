@@ -3,45 +3,78 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="6dp"
-    android:background="@drawable/bg_card"
+    android:background="@drawable/bg_channel"
     android:clickable="true"
     android:focusable="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="6dp">
+    android:paddingStart="8dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="8dp">
 
-    <ImageView
-        android:id="@+id/logo"
-        android:layout_width="40dp"
+    <TextView
+        android:id="@+id/num"
+        android:layout_width="34dp"
+        android:layout_height="wrap_content"
+        android:duplicateParentState="true"
+        android:fontFamily="@font/poppins_semibold"
+        android:gravity="center"
+        android:maxLines="1"
+        android:textColor="@color/channel_sub"
+        android:textSize="12sp" />
+
+    <FrameLayout
+        android:layout_width="48dp"
         android:layout_height="40dp"
-        android:importantForAccessibility="no"
-        android:padding="4dp"
-        android:scaleType="fitCenter" />
+        android:background="@drawable/bg_logo_box">
+
+        <ImageView
+            android:id="@+id/logo"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:padding="4dp"
+            android:scaleType="fitCenter" />
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
         android:layout_weight="1"
+        android:duplicateParentState="true"
         android:orientation="vertical">
 
         <TextView
             android:id="@+id/name"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:duplicateParentState="true"
             android:ellipsize="end"
+            android:fontFamily="@font/poppins_semibold"
             android:maxLines="1"
-            android:textColor="@color/text"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:textColor="@color/cat_text"
+            android:textSize="14sp" />
 
         <TextView
             android:id="@+id/now"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:duplicateParentState="true"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/muted"
-            android:textSize="11sp" />
+            android:textColor="@color/channel_sub"
+            android:textSize="12sp" />
+
+        <ProgressBar
+            android:id="@+id/pb"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:layout_marginTop="4dp"
+            android:max="1000"
+            android:progressDrawable="@drawable/progress_red"
+            android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>

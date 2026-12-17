@@ -99,8 +99,17 @@ class PlayerActivity : TvActivity() {
         view.useController = !Store.zap || BuildConfig.MOBILE
         if (BuildConfig.MOBILE) {
             btnMenu = findViewById(R.id.btnMenu)
-            btnMenu?.visibility = if (canOpenMenu()) View.VISIBLE else View.GONE
-            btnMenu?.setOnClickListener { if (menuOpen) hideMenu() else openMenu() }
+            // Tela cheia limpa: nada aparece até o usuário tocar na tela.
+            // O botão "Canais" surge e some junto com os controles do player.
+            btnMenu?.visibility = View.GONE
+            view.controllerAutoShow = false
+            view.setControllerVisibilityListener(object : androidx.media3.ui.PlayerView.ControllerVisibilityListener {
+                override fun onVisibilityChanged(visibility: Int) {
+                    btnMenu?.visibility =
+                        if (visibility == View.VISIBLE && canOpenMenu() && !menuOpen) View.VISIBLE else View.GONE
+                }
+            })
+            btnMenu?.setOnClickListener { view.hideController(); if (menuOpen) hideMenu() else openMenu() }
             // Toque na parte vazia do menu fecha o menu.
             menu.setOnClickListener { hideMenu() }
         }
@@ -233,7 +242,7 @@ class PlayerActivity : TvActivity() {
     private fun hideMenu() {
         if (!menuOpen) return
         menu.visibility = View.GONE
-        if (canOpenMenu()) btnMenu?.visibility = View.VISIBLE
+        btnMenu?.visibility = View.GONE
         view.requestFocus()
     }
 

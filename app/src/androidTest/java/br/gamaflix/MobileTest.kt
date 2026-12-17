@@ -134,7 +134,13 @@ class MobileTest {
         val p = tapAndWait(row!!, PlayerActivity::class.java)
         Thread.sleep(1500)
         val btn = p.findViewById<View>(R.id.btnMenu)
-        assertTrue("botão Canais deveria aparecer", btn.visibility == View.VISIBLE)
+        // tela cheia limpa: nenhum botão até tocar na tela
+        assertTrue("tela cheia deveria estar limpa", btn.visibility != View.VISIBLE)
+        shot("m07a_tela_cheia_limpa")
+        tap(p.findViewById(R.id.player))
+        waitUntil { btn.visibility == View.VISIBLE }
+        Thread.sleep(500)
+        shot("m07b_toque_controles")
         tap(btn)
         waitUntil { p.findViewById<View>(R.id.menu).visibility == View.VISIBLE }
         Thread.sleep(800)

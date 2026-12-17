@@ -1,0 +1,207 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preTvPessoalReleaseBuild UP-TO-DATE
+> Task :app:mergeTvPessoalReleaseJniLibFolders
+> Task :app:mergeTvPessoalReleaseNativeLibs NO-SOURCE
+> Task :app:stripTvPessoalReleaseDebugSymbols NO-SOURCE
+> Task :app:extractTvPessoalReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergeTvPessoalReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:buildKotlinToolingMetadata
+> Task :app:checkKotlinGradlePluginConfigurationErrors
+> Task :app:generateTvPessoalReleaseBuildConfig
+> Task :app:checkTvPessoalReleaseDuplicateClasses
+> Task :app:generateTvPessoalReleaseResValues
+> Task :app:checkTvPessoalReleaseAarMetadata
+> Task :app:mapTvPessoalReleaseSourceSetPaths
+> Task :app:generateTvPessoalReleaseResources
+> Task :app:packageTvPessoalReleaseResources
+> Task :app:mergeTvPessoalReleaseResources
+> Task :app:createTvPessoalReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksTvPessoalRelease
+> Task :app:parseTvPessoalReleaseLocalResources
+> Task :app:processTvPessoalReleaseMainManifest
+> Task :app:processTvPessoalReleaseManifest
+> Task :app:javaPreCompileTvPessoalRelease
+> Task :app:mergeTvPessoalReleaseArtProfile
+> Task :app:extractProguardFiles
+> Task :app:mergeTvPessoalReleaseStartupProfile
+> Task :app:mergeTvPessoalReleaseShaders
+> Task :app:compileTvPessoalReleaseShaders NO-SOURCE
+> Task :app:generateTvPessoalReleaseAssets UP-TO-DATE
+> Task :app:mergeTvPessoalReleaseAssets
+> Task :app:processTvPessoalReleaseManifestForPackage
+> Task :app:compressTvPessoalReleaseAssets
+> Task :app:extractTvPessoalReleaseVersionControlInfo
+> Task :app:processApplicationManifestTvPessoalReleaseForBundle
+> Task :app:collectTvPessoalReleaseDependencies
+> Task :app:sdkTvPessoalReleaseDependencyData
+> Task :app:processTvPessoalReleaseResources
+> Task :app:validateSigningTvPessoalRelease
+> Task :app:writeTvPessoalReleaseAppMetadata
+> Task :app:writeTvPessoalReleaseSigningConfigVersions
+> Task :app:preTvPlayReleaseBuild UP-TO-DATE
+> Task :app:mergeTvPlayReleaseJniLibFolders
+> Task :app:mergeTvPlayReleaseNativeLibs NO-SOURCE
+> Task :app:stripTvPlayReleaseDebugSymbols NO-SOURCE
+> Task :app:extractTvPlayReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergeTvPlayReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:generateTvPlayReleaseBuildConfig
+> Task :app:checkTvPlayReleaseDuplicateClasses
+> Task :app:checkTvPlayReleaseAarMetadata
+> Task :app:generateTvPlayReleaseResValues
+> Task :app:mapTvPlayReleaseSourceSetPaths
+> Task :app:generateTvPlayReleaseResources
+> Task :app:bundleTvPessoalReleaseResources
+> Task :app:packageTvPlayReleaseResources
+> Task :app:createTvPlayReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksTvPlayRelease
+> Task :app:processTvPlayReleaseMainManifest
+> Task :app:parseTvPlayReleaseLocalResources
+> Task :app:processTvPlayReleaseManifest
+> Task :app:javaPreCompileTvPlayRelease
+> Task :app:processTvPlayReleaseManifestForPackage
+> Task :app:mergeTvPlayReleaseArtProfile
+> Task :app:mergeTvPlayReleaseStartupProfile
+> Task :app:mergeTvPlayReleaseShaders
+> Task :app:compileTvPlayReleaseShaders NO-SOURCE
+> Task :app:generateTvPlayReleaseAssets UP-TO-DATE
+> Task :app:mergeTvPlayReleaseAssets
+> Task :app:compressTvPlayReleaseAssets
+> Task :app:extractTvPlayReleaseVersionControlInfo
+> Task :app:processApplicationManifestTvPlayReleaseForBundle
+> Task :app:collectTvPlayReleaseDependencies
+> Task :app:sdkTvPlayReleaseDependencyData
+> Task :app:validateSigningTvPlayRelease
+> Task :app:writeTvPlayReleaseAppMetadata
+> Task :app:writeTvPlayReleaseSigningConfigVersions
+> Task :app:generateTvPlayReleaseFeatureMetadata
+> Task :app:configureTvPlayReleaseDependencies
+> Task :app:preTvPlayDebugBuild UP-TO-DATE
+> Task :app:mergeTvPlayDebugNativeDebugMetadata NO-SOURCE
+> Task :app:parseTvPlayReleaseIntegrityConfig
+> Task :app:generateTvPlayDebugBuildConfig
+> Task :app:mergeTvPlayReleaseResources
+> Task :app:checkTvPlayDebugAarMetadata
+> Task :app:generateTvPlayDebugResValues
+> Task :app:mapTvPlayDebugSourceSetPaths
+> Task :app:generateTvPlayDebugResources
+> Task :app:processTvPlayReleaseResources
+> Task :app:bundleTvPlayReleaseResources
+> Task :app:packageTvPlayDebugResources
+> Task :app:mergeTvPlayDebugResources
+> Task :app:createTvPlayDebugCompatibleScreenManifests
+> Task :app:parseTvPlayDebugLocalResources
+> Task :app:extractDeepLinksTvPlayDebug
+> Task :app:processTvPlayDebugMainManifest
+> Task :app:processTvPlayDebugManifest
+> Task :app:processTvPlayDebugManifestForPackage
+> Task :app:javaPreCompileTvPlayDebug
+> Task :app:mergeTvPlayDebugShaders
+> Task :app:compileTvPlayDebugShaders NO-SOURCE
+> Task :app:generateTvPlayDebugAssets UP-TO-DATE
+> Task :app:mergeTvPlayDebugAssets
+> Task :app:compressTvPlayDebugAssets
+> Task :app:checkTvPlayDebugDuplicateClasses
+> Task :app:processTvPlayDebugResources
+> Task :app:desugarTvPlayDebugFileDependencies
+> Task :app:mergeTvPlayDebugStartupProfile
+> Task :app:compileTvPessoalReleaseKotlin
+> Task :app:compileTvPlayReleaseKotlin
+> Task :app:compileTvPlayDebugKotlin
+> Task :app:mergeExtDexTvPlayDebug
+
+> Task :app:compileTvPessoalReleaseKotlin
+w: file:///home/runner/work/IPTV/IPTV/app/src/main/java/br/gamaflix/Billing.kt:215:103 'getter for products: (Mutable)List<String!>' is deprecated. Deprecated in Java
+
+> Task :app:compileTvPlayDebugKotlin
+w: file:///home/runner/work/IPTV/IPTV/app/src/main/java/br/gamaflix/Billing.kt:215:103 'getter for products: (Mutable)List<String!>' is deprecated. Deprecated in Java
+
+> Task :app:compileTvPlayReleaseKotlin
+w: file:///home/runner/work/IPTV/IPTV/app/src/main/java/br/gamaflix/Billing.kt:215:103 'getter for products: (Mutable)List<String!>' is deprecated. Deprecated in Java
+
+> Task :app:compileTvPessoalReleaseJavaWithJavac
+> Task :app:mergeTvPessoalReleaseGeneratedProguardFiles
+> Task :app:processTvPessoalReleaseJavaRes
+> Task :app:expandTvPessoalReleaseArtProfileWildcards
+> Task :app:compileTvPlayReleaseJavaWithJavac
+> Task :app:mergeTvPlayReleaseGeneratedProguardFiles
+> Task :app:processTvPlayReleaseJavaRes
+> Task :app:expandTvPlayReleaseArtProfileWildcards
+> Task :app:mergeTvPessoalReleaseJavaResource
+> Task :app:compileTvPlayDebugJavaWithJavac
+> Task :app:mergeTvPlayReleaseJavaResource
+> Task :app:mergeLibDexTvPlayDebug
+> Task :app:dexBuilderTvPlayDebug
+> Task :app:mergeTvPlayDebugGlobalSynthetics
+> Task :app:processTvPlayDebugJavaRes
+> Task :app:mergeTvPlayDebugJniLibFolders
+> Task :app:mergeTvPlayDebugNativeLibs NO-SOURCE
+> Task :app:stripTvPlayDebugDebugSymbols NO-SOURCE
+> Task :app:validateSigningTvPlayDebug
+> Task :app:writeTvPlayDebugAppMetadata
+> Task :app:mergeProjectDexTvPlayDebug
+> Task :app:writeTvPlayDebugSigningConfigVersions
+> Task :app:preTvPlayDebugAndroidTestBuild SKIPPED
+> Task :app:bundleTvPlayDebugClassesToCompileJar
+> Task :app:mergeTvPlayDebugJavaResource
+> Task :app:processTvPlayDebugAndroidTestManifest
+> Task :app:generateTvPlayDebugAndroidTestBuildConfig
+> Task :app:checkTvPlayDebugAndroidTestAarMetadata
+> Task :app:generateTvPlayDebugAndroidTestResValues
+> Task :app:mapTvPlayDebugAndroidTestSourceSetPaths
+> Task :app:generateTvPlayDebugAndroidTestResources
+> Task :app:javaPreCompileTvPlayDebugAndroidTest
+> Task :app:mergeTvPlayDebugAndroidTestResources
+> Task :app:mergeTvPlayDebugAndroidTestShaders
+> Task :app:compileTvPlayDebugAndroidTestShaders NO-SOURCE
+> Task :app:generateTvPlayDebugAndroidTestAssets UP-TO-DATE
+> Task :app:mergeTvPlayDebugAndroidTestAssets
+> Task :app:compressTvPlayDebugAndroidTestAssets
+> Task :app:processTvPlayDebugAndroidTestResources
+> Task :app:checkTvPlayDebugAndroidTestDuplicateClasses
+> Task :app:packageTvPlayDebug
+> Task :app:createTvPlayDebugApkListingFileRedirect
+> Task :app:assembleTvPlayDebug
+> Task :app:desugarTvPlayDebugAndroidTestFileDependencies
+> Task :app:mergeLibDexTvPlayDebugAndroidTest
+> Task :app:mergeTvPlayDebugAndroidTestJniLibFolders
+> Task :app:mergeTvPlayDebugAndroidTestNativeLibs NO-SOURCE
+> Task :app:stripTvPlayDebugAndroidTestDebugSymbols NO-SOURCE
+> Task :app:validateSigningTvPlayDebugAndroidTest
+> Task :app:writeTvPlayDebugAndroidTestSigningConfigVersions
+> Task :app:mergeExtDexTvPlayDebugAndroidTest
+> Task :app:compileTvPlayDebugAndroidTestKotlin
+> Task :app:compileTvPlayDebugAndroidTestJavaWithJavac
+> Task :app:dexBuilderTvPlayDebugAndroidTest
+> Task :app:mergeProjectDexTvPlayDebugAndroidTest
+> Task :app:mergeTvPlayDebugAndroidTestGlobalSynthetics
+> Task :app:processTvPlayDebugAndroidTestJavaRes
+> Task :app:mergeTvPlayDebugAndroidTestJavaResource
+> Task :app:packageTvPlayDebugAndroidTest
+> Task :app:createTvPlayDebugAndroidTestApkListingFileRedirect
+> Task :app:assembleTvPlayDebugAndroidTest
+> Task :app:minifyTvPessoalReleaseWithR8
+> Task :app:compileTvPessoalReleaseArtProfile
+> Task :app:shrinkTvPessoalReleaseRes
+> Task :app:optimizeTvPessoalReleaseResources
+> Task :app:packageTvPessoalRelease
+> Task :app:createTvPessoalReleaseApkListingFileRedirect
+> Task :app:assembleTvPessoalRelease
+> Task :app:minifyTvPlayReleaseWithR8
+> Task :app:compileTvPlayReleaseArtProfile
+> Task :app:buildTvPlayReleasePreBundle
+> Task :app:packageTvPlayReleaseBundle
+> Task :app:shrinkTvPlayReleaseRes
+> Task :app:optimizeTvPlayReleaseResources
+> Task :app:packageTvPlayRelease
+> Task :app:createTvPlayReleaseApkListingFileRedirect
+> Task :app:assembleTvPlayRelease
+> Task :app:shrinkBundleTvPlayReleaseResources
+> Task :app:signTvPlayReleaseBundle
+> Task :app:produceTvPlayReleaseBundleIdeListingFile
+> Task :app:createTvPlayReleaseBundleListingFileRedirect
+> Task :app:bundleTvPlayRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797535693510.json
+
+BUILD SUCCESSFUL in 2m 43s
+161 actionable tasks: 161 executed

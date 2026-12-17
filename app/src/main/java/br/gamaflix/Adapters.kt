@@ -166,7 +166,7 @@ class EpAdapter(private val onClick: (Int) -> Unit) : RecyclerView.Adapter<EpAda
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-        val h = VH(LayoutInflater.from(parent.context).inflate(R.layout.item_cat, parent, false))
+        val h = VH(LayoutInflater.from(parent.context).inflate(R.layout.item_episode, parent, false))
         h.itemView.setOnClickListener {
             val p = h.bindingAdapterPosition
             if (p >= 0) onClick(p)

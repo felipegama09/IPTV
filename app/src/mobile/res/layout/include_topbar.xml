@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Celular: o "menu superior" da TV vira o menu inferior (mesmos ids). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="62dp"
+    android:background="@drawable/bg_bottom_nav"
+    android:orientation="horizontal">
+
+    <TextView android:id="@+id/navHome" style="@style/NavMobile" android:drawableTop="@drawable/ic_nav_home" android:text="Início" />
+    <TextView android:id="@+id/navLive" style="@style/NavMobile" android:drawableTop="@drawable/ic_nav_live" android:text="Ao vivo" />
+    <TextView android:id="@+id/navMovies" style="@style/NavMobile" android:drawableTop="@drawable/ic_nav_movies" android:text="Filmes" />
+    <TextView android:id="@+id/navSeries" style="@style/NavMobile" android:drawableTop="@drawable/ic_nav_series" android:text="Séries" />
+    <TextView android:id="@+id/navSearch" style="@style/NavMobile" android:drawableTop="@drawable/ic_nav_search" android:text="Busca" />
+    <TextView android:id="@+id/navSettings" style="@style/NavMobile" android:drawableTop="@drawable/ic_nav_settings" android:text="Ajustes" />
+</LinearLayout>

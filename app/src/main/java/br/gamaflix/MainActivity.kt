@@ -71,7 +71,8 @@ class MainActivity : TvActivity() {
             if (right - left != oldRight - oldLeft) rvItems.post { applyGrid() }
         }
 
-        val catLm = TvLinearLayoutManager(this)
+        // TV: coluna de categorias. Celular: faixa horizontal de chips.
+        val catLm = TvLinearLayoutManager(this, if (BuildConfig.MOBILE) RecyclerView.HORIZONTAL else RecyclerView.VERTICAL)
         catLm.nav.keyline = Keyline.CENTER
         rvCats.layoutManager = catLm
         rvCats.adapter = catAdapter
@@ -82,12 +83,12 @@ class MainActivity : TvActivity() {
         select(start)
     }
 
-    /** Colunas conforme a largura (no mínimo 5): capas pequenas, várias por linha. */
+    /** Colunas conforme a largura (TV: no mínimo 5; celular: no mínimo 3). */
     private fun applyGrid() {
         val w = rvItems.width - rvItems.paddingLeft - rvItems.paddingRight
         if (w <= 0) return
         val d = resources.displayMetrics.density
-        val cols = maxOf(5, (w / (128 * d)).toInt())
+        val cols = if (BuildConfig.MOBILE) maxOf(3, (w / (112 * d)).toInt()) else maxOf(5, (w / (128 * d)).toInt())
         if (grid.spanCount != cols) grid.spanCount = cols
         itemAdapter.setCell(w / cols, d)
     }

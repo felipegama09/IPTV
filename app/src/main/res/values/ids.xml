@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ids usados só nas telas do celular (declarados aqui para existirem também na versão TV). -->
+<resources>
+    <item name="btnMenu" type="id" />
+    <item name="catChips" type="id" />
+</resources>

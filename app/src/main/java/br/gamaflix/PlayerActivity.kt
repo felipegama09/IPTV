@@ -37,6 +37,8 @@ class PlayerActivity : TvActivity() {
 
     // Menu suspenso de canais (Ao vivo, tela cheia), aberto com a seta esquerda.
     private lateinit var menu: View
+    /** Celular: botão "Canais" (na TV o menu abre com a seta esquerda). */
+    private var btnMenu: View? = null
     private lateinit var rvMenuCats: RecyclerView
     private lateinit var rvMenuChannels: RecyclerView
     private var menuCats: List<Cat> = emptyList()
@@ -94,7 +96,14 @@ class PlayerActivity : TvActivity() {
         index = Store.playIndex
         resumeMs = Resume.pos
         Resume.pos = 0L
-        view.useController = !Store.zap
+        view.useController = !Store.zap || BuildConfig.MOBILE
+        if (BuildConfig.MOBILE) {
+            btnMenu = findViewById(R.id.btnMenu)
+            btnMenu?.visibility = if (canOpenMenu()) View.VISIBLE else View.GONE
+            btnMenu?.setOnClickListener { if (menuOpen) hideMenu() else openMenu() }
+            // Toque na parte vazia do menu fecha o menu.
+            menu.setOnClickListener { hideMenu() }
+        }
         if (Store.playList.isEmpty()) finish()
     }
 
@@ -216,6 +225,7 @@ class PlayerActivity : TvActivity() {
         counts["*"] = c.items.size
         menuCatAdapter.setData(menuCats, menuCatIndex, counts)
         menu.visibility = View.VISIBLE
+        btnMenu?.visibility = View.GONE
         showMenuCategory(menuCatIndex)
         rvMenuCats.post { Ui.focusRow(rvMenuCats, menuCatIndex) }
     }
@@ -223,6 +233,7 @@ class PlayerActivity : TvActivity() {
     private fun hideMenu() {
         if (!menuOpen) return
         menu.visibility = View.GONE
+        if (canOpenMenu()) btnMenu?.visibility = View.VISIBLE
         view.requestFocus()
     }
 
@@ -279,6 +290,17 @@ class PlayerActivity : TvActivity() {
             }
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (BuildConfig.MOBILE) {
+            // Celular: vídeo na tela inteira; as barras do sistema aparecem com um deslize.
+            val c = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+            c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            c.systemBarsBehavior =
+                androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
     }
 
     override fun onDestroy() {

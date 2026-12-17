@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Item do menu inferior do celular: ícone em cima, nome embaixo. -->
+    <style name="NavMobile">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:drawablePadding">2dp</item>
+        <item name="android:drawableTint">@color/nav_mobile</item>
+        <item name="android:textColor">@color/nav_mobile</item>
+        <item name="android:textSize">10.5sp</item>
+        <item name="android:fontFamily">@font/poppins_semibold</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+</resources>

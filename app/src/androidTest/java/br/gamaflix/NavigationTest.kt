@@ -44,6 +44,8 @@ class NavigationTest {
 
     @Before
     fun setUp() {
+        // Estes testes usam o controle remoto: só na versão TV.
+        org.junit.Assume.assumeFalse(BuildConfig.MOBILE)
         Prefs.clear(ctx)
         History.clear(ctx)
         File(ctx.filesDir, App.CRASH_FILE).delete()
@@ -55,6 +57,7 @@ class NavigationTest {
 
     @After
     fun tearDown() {
+        if (BuildConfig.MOBILE) return
         inst.runOnMainSync { opened.forEach { it.finish() } }
         opened.clear()
         inst.waitForIdleSync()

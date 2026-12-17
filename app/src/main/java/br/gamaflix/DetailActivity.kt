@@ -165,8 +165,11 @@ class DetailActivity : TvActivity() {
 
     private fun showEpisodes() {
         epColumn.visibility = View.VISIBLE
-        ivPoster.visibility = View.GONE
-        setInfoEnd(420)
+        if (!BuildConfig.MOBILE) {
+            // TV: o painel de episódios ocupa a direita, no lugar da capa.
+            ivPoster.visibility = View.GONE
+            setInfoEnd(420)
+        }
         if (!epRequested) {
             epRequested = true
             tvEpHeader.text = "Carregando episódios..."
@@ -179,7 +182,7 @@ class DetailActivity : TvActivity() {
     private fun hideEpisodes() {
         epColumn.visibility = View.GONE
         ivPoster.visibility = View.VISIBLE
-        setInfoEnd(300)
+        if (!BuildConfig.MOBILE) setInfoEnd(300)
         btnPlay.requestFocus()
     }
 

@@ -21,8 +21,17 @@ android {
     // Duas versões do mesmo app:
     //  - play: a que vai para a Play Store. Cobra (teste de 5 dias, anual ou vitalício) e vem sem lista.
     //  - pessoal: para instalar por ADB na sua TV. Não cobra e já vem com a sua lista M3U.
-    flavorDimensions += "dist"
+    // Aparelho: tv (controle remoto, paisagem) ou mobile (toque, retrato, menu inferior).
+    flavorDimensions += listOf("device", "dist")
     productFlavors {
+        create("tv") {
+            dimension = "device"
+            buildConfigField("boolean", "MOBILE", "false")
+        }
+        create("mobile") {
+            dimension = "device"
+            buildConfigField("boolean", "MOBILE", "true")
+        }
         create("play") {
             dimension = "dist"
             buildConfigField("boolean", "REQUIRE_PURCHASE", "true")

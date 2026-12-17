@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Celular: telas em retrato; o player gira para paisagem. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application>
+        <activity android:name=".LoginActivity" android:screenOrientation="portrait" tools:replace="android:screenOrientation" />
+        <activity android:name=".PaywallActivity" android:screenOrientation="portrait" tools:replace="android:screenOrientation" />
+        <activity android:name=".HomeActivity" android:screenOrientation="portrait" tools:replace="android:screenOrientation" />
+        <activity android:name=".LiveActivity" android:screenOrientation="portrait" tools:replace="android:screenOrientation" />
+        <activity android:name=".DetailActivity" android:screenOrientation="portrait" tools:replace="android:screenOrientation" />
+        <activity android:name=".MainActivity" android:screenOrientation="portrait" tools:replace="android:screenOrientation" />
+        <activity android:name=".SearchActivity" android:screenOrientation="portrait" tools:replace="android:screenOrientation" />
+        <activity android:name=".PlayerActivity" android:screenOrientation="sensorLandscape" tools:replace="android:screenOrientation" />
+    </application>
+</manifest>

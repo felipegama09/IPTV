@@ -55,7 +55,7 @@ class LiveActivity : TvActivity() {
     private val catAdapter = CatAdapter { i, byClick -> rvCats.post { onCat(i, byClick) } }
     private val channelAdapter = ChannelAdapter(
         onFocus = { p -> schedulePreview(p) },
-        onClick = { p -> openFull(p) },
+        onClick = { p -> onChannelClick(p) },
         onNeedEpg = { loadEpg(it) }
     )
 
@@ -98,9 +98,20 @@ class LiveActivity : TvActivity() {
         tvNowDesc = findViewById(R.id.tvNowDesc)
         tvNextTitle = findViewById(R.id.tvNextTitle)
         tvNextTime = findViewById(R.id.tvNextTime)
-        Ui.round(findViewById(R.id.previewBox), 8f)
+        val previewBox = findViewById<View>(R.id.previewBox)
+        if (BuildConfig.MOBILE) {
+            // Celular: prévia na largura toda, em 16:9.
+            previewBox.post {
+                val lp = previewBox.layoutParams
+                lp.height = previewBox.width * 9 / 16
+                previewBox.layoutParams = lp
+            }
+        } else {
+            Ui.round(previewBox, 8f)
+        }
 
-        val catLm = TvLinearLayoutManager(this)
+        // TV: coluna de categorias. Celular: faixa horizontal de chips.
+        val catLm = TvLinearLayoutManager(this, if (BuildConfig.MOBILE) RecyclerView.HORIZONTAL else RecyclerView.VERTICAL)
         catLm.nav.keyline = Keyline.CENTER
         rvCats.layoutManager = catLm
         rvCats.adapter = catAdapter
@@ -170,9 +181,26 @@ class LiveActivity : TvActivity() {
         if (channels.isNotEmpty()) schedulePreview(0) else refreshNowNext()
     }
 
+    /**
+     * Toque/OK num canal. TV: abre em tela cheia.
+     * Celular: o primeiro toque mostra a prévia; tocar de novo no mesmo canal abre em tela cheia.
+     */
+    private fun onChannelClick(p: Int) {
+        if (!BuildConfig.MOBILE || p == selected) {
+            openFull(p)
+            return
+        }
+        selected = p
+        channelAdapter.select(p)
+        refreshNowNext()
+        handler.removeCallbacks(previewRunnable)
+        previewSelected()
+    }
+
     /** Espera o foco parar no canal antes de carregar a prévia (evita carregar a cada tecla). */
     private fun schedulePreview(p: Int) {
         selected = p
+        channelAdapter.select(p)
         refreshNowNext()
         handler.removeCallbacks(previewRunnable)
         handler.postDelayed(previewRunnable, 600)
@@ -191,7 +219,7 @@ class LiveActivity : TvActivity() {
         val item = channels.getOrNull(selected) ?: return
         val url = item.url ?: return
         val p = player ?: createPlayer().also { player = it }
-        tvPreviewHint.text = "Carregando..."
+        tvPreviewHint.text = if (BuildConfig.MOBILE) "Carregando... toque de novo para tela cheia" else "Carregando..."
         tvPreviewHint.visibility = View.VISIBLE
         p.setMediaItem(MediaItem.fromUri(url))
         p.prepare()
@@ -358,12 +386,24 @@ class ChannelAdapter(
 ) : RecyclerView.Adapter<ChannelAdapter.VH>() {
 
     private var data: List<Item> = emptyList()
+    private var selectedPos = -1
+
+    /** Marca o canal em prévia (fica destacado na lista). */
+    fun select(p: Int) {
+        if (p == selectedPos) return
+        val old = selectedPos
+        selectedPos = p
+        if (old in data.indices) notifyItemChanged(old, PAYLOAD_SEL)
+        if (p in data.indices) notifyItemChanged(p, PAYLOAD_SEL)
+    }
+
     /** Programa atual de cada canal; null = canal sem guia. Ausente = ainda não carregado. */
     private val nowProgs = HashMap<String, Prog?>()
 
     /** Troca a lista inteira de uma vez (sem comparar item a item: rápido com listas enormes). */
     fun set(d: List<Item>) {
         data = d
+        selectedPos = -1
         notifyDataSetChanged()
     }
 
@@ -400,12 +440,18 @@ class ChannelAdapter(
     override fun getItemCount() = data.size
 
     override fun onBindViewHolder(h: VH, i: Int, payloads: MutableList<Any>) {
-        if (payloads.isEmpty()) onBindViewHolder(h, i) else bindNow(h, data[i])
+        if (payloads.isEmpty()) {
+            onBindViewHolder(h, i)
+        } else {
+            h.itemView.isSelected = i == selectedPos
+            bindNow(h, data[i])
+        }
     }
 
     override fun onBindViewHolder(h: VH, i: Int) {
         val item = data[i]
         h.num.text = (i + 1).toString()
+        h.itemView.isSelected = i == selectedPos
         h.name.text = item.name
         val logo = item.logo
         if (logo.isNullOrBlank()) {
@@ -438,5 +484,6 @@ class ChannelAdapter(
 
     companion object {
         private const val PAYLOAD_NOW = "now"
+        private const val PAYLOAD_SEL = "sel"
     }
 }

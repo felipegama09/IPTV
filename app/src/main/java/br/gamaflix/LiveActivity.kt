@@ -329,6 +329,7 @@ class LiveActivity : TvActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (isFinishing) return // sem plano ativo: indo para a tela de planos
         handler.post(ticker)
         if (selected >= 0) schedulePreview(selected)
     }

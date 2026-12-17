@@ -10,9 +10,8 @@ import android.widget.Toast
 class LoginActivity : TvActivity() {
 
     companion object {
-        /** Lista M3U que já vem preenchida no primeiro acesso. */
-        const val DEFAULT_M3U =
-            "http://vinagre.one/get.php?username=46948969&password=195913&type=m3u_plus&output=ts"
+        /** Lista M3U que já vem preenchida no primeiro acesso (só na versão pessoal). */
+        val DEFAULT_M3U: String get() = BuildConfig.DEFAULT_M3U
     }
 
     private var xtream = true
@@ -78,10 +77,14 @@ class LoginActivity : TvActivity() {
             mode(cur["mode"] != "m3u")
             btn.text = "Salvar alterações"
         } else {
-            // Primeiro acesso: aba M3U com o link já preenchido; basta apertar Entrar.
-            mode(false)
-            etServer.setText(DEFAULT_M3U)
-            btn.requestFocus()
+            if (DEFAULT_M3U.isNotBlank()) {
+                // Versão pessoal: aba M3U com o link já preenchido; basta apertar Entrar.
+                mode(false)
+                etServer.setText(DEFAULT_M3U)
+                btn.requestFocus()
+            } else {
+                mode(true)
+            }
         }
     }
 

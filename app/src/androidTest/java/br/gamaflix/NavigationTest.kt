@@ -49,6 +49,8 @@ class NavigationTest {
         File(ctx.filesDir, App.CRASH_FILE).delete()
         Store.reset()
         Store.source = FakeSource(ctx)
+        // Navegação testada com acesso liberado; o bloqueio é testado em h1.
+        Billing.testOverride = true
     }
 
     @After
@@ -66,9 +68,9 @@ class NavigationTest {
         val a = launch(LoginActivity::class.java)
         var text = ""
         inst.runOnMainSync { text = a.findViewById<EditText>(R.id.etServer).text.toString() }
-        assertEquals(LoginActivity.DEFAULT_M3U, text)
+        assertEquals(BuildConfig.DEFAULT_M3U, text)
         // O link get.php é reconhecido: usa a API Xtream do mesmo servidor (bem mais rápida).
-        val x = AutoSource.parse(LoginActivity.DEFAULT_M3U)
+        val x = AutoSource.parse("http://vinagre.one/get.php?username=46948969&password=195913&type=m3u_plus&output=ts")
         assertEquals(Triple("http://vinagre.one", "46948969", "195913"), x)
         assertEquals(null, AutoSource.parse("http://exemplo.com/lista.m3u"))
         shot("01_login")
@@ -255,6 +257,33 @@ class NavigationTest {
         waitUntil(15_000) { (rv.adapter?.itemCount ?: 0) >= 3 }
         Thread.sleep(800)
         shot("13_pesquisa")
+    }
+
+    @Test
+    fun h1_pagamento_semPlanoAbreTelaDePlanos() {
+        if (!BuildConfig.REQUIRE_PURCHASE) return
+        Billing.testOverride = false
+        val m = inst.addMonitor(PaywallActivity::class.java.name, null, false)
+        val i = Intent(ctx, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        ctx.startActivity(i)
+        val p = m.waitForActivityWithTimeout(10_000) ?: error("a tela de planos não abriu")
+        inst.removeMonitor(m)
+        opened.add(p)
+        inst.waitForIdleSync()
+        waitFocus(p, R.id.planAnnual)
+        // sem Google Play no emulador: a tela avisa (e não trava esperando)
+        waitUntil(15_000) { p.findViewById<android.widget.TextView>(R.id.tvStatus).text.contains("Google Play") }
+        Thread.sleep(500)
+        shot("14_planos")
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        waitFocus(p, R.id.planLifetime)
+        Thread.sleep(400)
+        shot("15_planos_vitalicio")
+        // sem plano, nada do app abre por baixo
+        var home = false
+        inst.runOnMainSync { home = opened.any { it is HomeActivity && !it.isFinishing } }
+        assertTrue("o Início não deveria ficar aberto sem plano", !home)
+        Billing.testOverride = true
     }
 
     @Test

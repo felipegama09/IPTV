@@ -4,8 +4,8 @@ set -x
 mkdir -p out/shots
 adb wait-for-device
 adb shell settings put global window_animation_scale 0.5
-adb install -r -g app/build/outputs/apk/debug/app-debug.apk
-adb install -r -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb install -r -g app/build/outputs/apk/play/debug/app-play-debug.apk
+adb install -r -g app/build/outputs/apk/androidTest/play/debug/app-play-debug-androidTest.apk
 adb logcat -c
 adb shell am instrument -w -r br.gamaflix.test/androidx.test.runner.AndroidJUnitRunner > out/test.log 2>&1
 adb logcat -d -v time > out/logcat.txt 2>&1

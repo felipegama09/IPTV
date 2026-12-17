@@ -1,6 +1,7 @@
 package br.gamaflix
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Rect
 import android.os.SystemClock
 import android.view.KeyEvent
@@ -252,6 +253,29 @@ class TvGridLayoutManager(context: Context, span: Int) : GridLayoutManager(conte
 open class TvActivity : AppCompatActivity() {
 
     private var lastRepeat = 0L
+
+    /**
+     * Sem plano ativo (versão da Play Store), qualquer tela leva para a tela de planos.
+     * A conferência com o Google Play acontece em segundo plano; se o plano tiver acabado
+     * (assinatura cancelada ou estornada), a tela de planos aparece.
+     */
+    override fun onResume() {
+        super.onResume()
+        if (this is PaywallActivity) return
+        if (!Billing.allowed(this)) {
+            openPaywall()
+            return
+        }
+        Billing.refreshOnce(this) { ok -> if (!ok && !isFinishing) openPaywall() }
+    }
+
+    private fun openPaywall() {
+        startActivity(
+            Intent(this, PaywallActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        )
+        finish()
+    }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount > 0 && isArrow(event.keyCode)) {

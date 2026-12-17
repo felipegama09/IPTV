@@ -98,6 +98,7 @@ class HomeActivity : TvActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (isFinishing) return // sem plano ativo: indo para a tela de planos
         // Só remonta as faixas se o histórico mudou (assim o foco não se perde ao voltar).
         val stamp = History.all(this).let { h -> "${h.size}:${h.firstOrNull()?.at ?: 0}" }
         if (stamp != historyStamp || rowAdapter.itemCount == 0) {
@@ -349,24 +350,43 @@ class HomeActivity : TvActivity() {
     }
 
     fun openSettings() {
-        val options = arrayOf(
-            "Atualizar lista",
-            "Alterar dados da lista",
-            "Apagar assistidos recentemente",
-            "Sair da conta"
-        )
+        val actions = ArrayList<Pair<String, () -> Unit>>()
+        if (Billing.required) actions.add("Minha assinatura" to { showSubscription() })
+        actions.add("Atualizar lista" to { refreshList() })
+        actions.add("Alterar dados da lista" to { editList() })
+        actions.add("Apagar assistidos recentemente" to { confirmClearHistory() })
+        actions.add("Sair da conta" to { logout() })
         AlertDialog.Builder(this, R.style.NovaDialog)
             .setTitle("Configurações")
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> refreshList()
-                    1 -> editList()
-                    2 -> confirmClearHistory()
-                    3 -> logout()
-                }
-            }
+            .setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions[which].second() }
             .setNegativeButton("Fechar", null)
             .show()
+    }
+
+    /** Plano atual e atalho para gerenciar (ou cancelar) a assinatura no Google Play. */
+    private fun showSubscription() {
+        val plan = Billing.plan(this)
+        val text = when (plan) {
+            Billing.Plan.LIFETIME -> "Plano vitalício ativo. Acesso liberado para sempre nesta conta Google."
+            Billing.Plan.ANNUAL -> "Assinatura anual ativa (ou em período de teste grátis).\n\n" +
+                "Para cancelar ou trocar a forma de pagamento, use o Google Play."
+            Billing.Plan.NONE -> "Nenhum plano ativo."
+        }
+        val b = AlertDialog.Builder(this, R.style.NovaDialog)
+            .setTitle("Minha assinatura")
+            .setMessage(text)
+            .setNegativeButton("Fechar", null)
+        if (plan == Billing.Plan.ANNUAL) {
+            b.setPositiveButton("Gerenciar no Google Play") { _, _ ->
+                val url = "https://play.google.com/store/account/subscriptions?sku=${Billing.SUB_ANNUAL}&package=$packageName"
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                } catch (e: Exception) {
+                    Toast.makeText(this, "Abra o Google Play > Pagamentos e assinaturas", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        b.show()
     }
 
     /** Descarta o cache e baixa a lista de novo. */

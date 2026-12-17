@@ -5,15 +5,37 @@ plugins {
 
 android {
     namespace = "br.gamaflix"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "br.gamaflix"
-        minSdk = 21
+        minSdk = 23 // exigido pela biblioteca de pagamento do Google Play
         targetSdk = 34
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 3
+        versionName = "3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildFeatures { buildConfig = true }
+
+    // Duas versões do mesmo app:
+    //  - play: a que vai para a Play Store. Cobra (teste de 5 dias, anual ou vitalício) e vem sem lista.
+    //  - pessoal: para instalar por ADB na sua TV. Não cobra e já vem com a sua lista M3U.
+    flavorDimensions += "dist"
+    productFlavors {
+        create("play") {
+            dimension = "dist"
+            buildConfigField("boolean", "REQUIRE_PURCHASE", "true")
+            buildConfigField("String", "DEFAULT_M3U", "\"\"")
+        }
+        create("pessoal") {
+            dimension = "dist"
+            buildConfigField("boolean", "REQUIRE_PURCHASE", "false")
+            buildConfigField(
+                "String", "DEFAULT_M3U",
+                "\"http://vinagre.one/get.php?username=46948969&password=195913&type=m3u_plus&output=ts\""
+            )
+        }
     }
 
     buildTypes {
@@ -54,6 +76,8 @@ dependencies {
     implementation("androidx.media3:media3-ui:$media3")
 
     implementation("io.coil-kt:coil:2.7.0")
+    // Pagamentos pelo Google Play (assinatura anual com teste grátis e compra vitalícia)
+    implementation("com.android.billingclient:billing:9.2.1")
 
     // Testes automáticos no emulador (não entram no APK)
     androidTestImplementation("androidx.test:runner:1.6.2")

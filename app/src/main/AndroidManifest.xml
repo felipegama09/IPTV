@@ -27,6 +27,11 @@
         </activity>
 
         <activity
+            android:name=".PaywallActivity"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+
+        <activity
             android:name=".HomeActivity"
             android:exported="false"
             android:screenOrientation="landscape" />

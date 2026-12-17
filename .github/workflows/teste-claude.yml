@@ -27,7 +27,7 @@ jobs:
           # Tenta até 3 vezes: o repositório de bibliotecas às vezes recusa por excesso de pedidos (429).
           ok=0
           for t in 1 2 3; do
-            if ./gradlew assembleRelease assembleDebug assembleDebugAndroidTest --stacktrace > out/build.log 2>&1; then ok=1; break; fi
+            if ./gradlew assembleRelease bundlePlayRelease assemblePlayDebug assemblePlayDebugAndroidTest --stacktrace > out/build.log 2>&1; then ok=1; break; fi
             grep -q "status code 429\|Could not GET\|Connection reset\|timed out" out/build.log || break
             sleep 45
           done
@@ -53,7 +53,9 @@ jobs:
         shell: bash
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/release/*.apk out/GamaFlix.apk 2>/dev/null || true
+          cp app/build/outputs/apk/pessoal/release/*.apk out/GamaFlix-pessoal.apk 2>/dev/null || true
+          cp app/build/outputs/apk/play/release/*.apk out/GamaFlix-play.apk 2>/dev/null || true
+          cp app/build/outputs/bundle/playRelease/*.aab out/GamaFlix-play.aab 2>/dev/null || true
           echo "${GITHUB_SHA}" > out/commit.txt
           cd out
           git init -q
@@ -67,4 +69,6 @@ jobs:
         if: always()
         with:
           name: GamaFlix-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: |
+            app/build/outputs/apk/*/release/*.apk
+            app/build/outputs/bundle/playRelease/*.aab

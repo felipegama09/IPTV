@@ -39,6 +39,8 @@ class MobileTest {
     @Before
     fun setUp() {
         assumeTrue(BuildConfig.MOBILE)
+        // Celular em pé: evita que a primeira tela seja recriada por uma rotação do emulador.
+        inst.uiAutomation.setRotation(android.app.UiAutomation.ROTATION_FREEZE_0)
         Prefs.clear(ctx)
         History.clear(ctx)
         File(ctx.filesDir, App.CRASH_FILE).delete()
@@ -58,9 +60,12 @@ class MobileTest {
 
     @Test
     fun a1_login() {
-        val a = launch(LoginActivity::class.java)
+        launch(LoginActivity::class.java)
         Thread.sleep(700)
-        assertTrue(a.findViewById<EditText>(R.id.etServer).isShown)
+        val a = current()
+        var shown = false
+        inst.runOnMainSync { shown = a.findViewById<EditText>(R.id.etServer)?.isShown == true }
+        assertTrue("o campo do servidor deveria aparecer", shown)
         shot("m01_login")
     }
 
@@ -200,6 +205,16 @@ class MobileTest {
         opened.add(a)
         inst.waitForIdleSync()
         return a
+    }
+
+    /** A tela que está ativa agora (a mesma, ou a recriada depois de uma rotação). */
+    private fun current(): Activity {
+        var a: Activity? = null
+        inst.runOnMainSync {
+            a = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).firstOrNull()
+        }
+        return a ?: error("nenhuma tela ativa")
     }
 
     /** Toque de verdade no centro da view. */

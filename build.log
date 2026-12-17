@@ -1,0 +1,197 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preMobilePessoalReleaseBuild UP-TO-DATE
+> Task :app:mergeMobilePessoalReleaseJniLibFolders
+> Task :app:mergeMobilePessoalReleaseNativeLibs NO-SOURCE
+> Task :app:stripMobilePessoalReleaseDebugSymbols NO-SOURCE
+> Task :app:extractMobilePessoalReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergeMobilePessoalReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:buildKotlinToolingMetadata
+> Task :app:checkKotlinGradlePluginConfigurationErrors
+> Task :app:generateMobilePessoalReleaseBuildConfig
+> Task :app:checkMobilePessoalReleaseDuplicateClasses
+> Task :app:generateMobilePessoalReleaseResValues
+> Task :app:checkMobilePessoalReleaseAarMetadata
+> Task :app:mapMobilePessoalReleaseSourceSetPaths
+> Task :app:generateMobilePessoalReleaseResources
+> Task :app:packageMobilePessoalReleaseResources
+> Task :app:mergeMobilePessoalReleaseResources
+> Task :app:createMobilePessoalReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksMobilePessoalRelease
+> Task :app:parseMobilePessoalReleaseLocalResources
+> Task :app:processMobilePessoalReleaseMainManifest
+> Task :app:processMobilePessoalReleaseManifest
+> Task :app:processMobilePessoalReleaseManifestForPackage
+> Task :app:javaPreCompileMobilePessoalRelease
+> Task :app:mergeMobilePessoalReleaseArtProfile
+> Task :app:extractProguardFiles
+> Task :app:mergeMobilePessoalReleaseStartupProfile
+> Task :app:mergeMobilePessoalReleaseShaders
+> Task :app:compileMobilePessoalReleaseShaders NO-SOURCE
+> Task :app:generateMobilePessoalReleaseAssets UP-TO-DATE
+> Task :app:mergeMobilePessoalReleaseAssets
+> Task :app:compressMobilePessoalReleaseAssets
+> Task :app:extractMobilePessoalReleaseVersionControlInfo
+> Task :app:processApplicationManifestMobilePessoalReleaseForBundle
+> Task :app:collectMobilePessoalReleaseDependencies
+> Task :app:sdkMobilePessoalReleaseDependencyData
+> Task :app:processMobilePessoalReleaseResources
+> Task :app:validateSigningMobilePessoalRelease
+> Task :app:writeMobilePessoalReleaseAppMetadata
+> Task :app:writeMobilePessoalReleaseSigningConfigVersions
+> Task :app:preMobilePlayReleaseBuild UP-TO-DATE
+> Task :app:mergeMobilePlayReleaseJniLibFolders
+> Task :app:mergeMobilePlayReleaseNativeLibs NO-SOURCE
+> Task :app:stripMobilePlayReleaseDebugSymbols NO-SOURCE
+> Task :app:extractMobilePlayReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergeMobilePlayReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:generateMobilePlayReleaseBuildConfig
+> Task :app:checkMobilePlayReleaseDuplicateClasses
+> Task :app:checkMobilePlayReleaseAarMetadata
+> Task :app:generateMobilePlayReleaseResValues
+> Task :app:mapMobilePlayReleaseSourceSetPaths
+> Task :app:generateMobilePlayReleaseResources
+> Task :app:bundleMobilePessoalReleaseResources
+> Task :app:packageMobilePlayReleaseResources
+> Task :app:createMobilePlayReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksMobilePlayRelease
+> Task :app:processMobilePlayReleaseMainManifest
+> Task :app:processMobilePlayReleaseManifest
+> Task :app:parseMobilePlayReleaseLocalResources
+> Task :app:processMobilePlayReleaseManifestForPackage
+> Task :app:javaPreCompileMobilePlayRelease
+> Task :app:mergeMobilePlayReleaseStartupProfile
+> Task :app:mergeMobilePlayReleaseShaders
+> Task :app:compileMobilePlayReleaseShaders NO-SOURCE
+> Task :app:generateMobilePlayReleaseAssets UP-TO-DATE
+> Task :app:mergeMobilePlayReleaseAssets
+> Task :app:compressMobilePlayReleaseAssets
+> Task :app:extractMobilePlayReleaseVersionControlInfo
+> Task :app:processApplicationManifestMobilePlayReleaseForBundle
+> Task :app:mergeMobilePlayReleaseArtProfile
+> Task :app:collectMobilePlayReleaseDependencies
+> Task :app:sdkMobilePlayReleaseDependencyData
+> Task :app:validateSigningMobilePlayRelease
+> Task :app:writeMobilePlayReleaseAppMetadata
+> Task :app:writeMobilePlayReleaseSigningConfigVersions
+> Task :app:preMobilePlayDebugBuild UP-TO-DATE
+> Task :app:mergeMobilePlayDebugNativeDebugMetadata NO-SOURCE
+> Task :app:generateMobilePlayDebugBuildConfig
+> Task :app:checkMobilePlayDebugAarMetadata
+> Task :app:generateMobilePlayDebugResValues
+> Task :app:mapMobilePlayDebugSourceSetPaths
+> Task :app:generateMobilePlayDebugResources
+> Task :app:mergeMobilePlayReleaseResources
+> Task :app:packageMobilePlayDebugResources
+> Task :app:parseMobilePlayDebugLocalResources
+> Task :app:createMobilePlayDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksMobilePlayDebug
+> Task :app:mergeMobilePlayDebugResources
+> Task :app:processMobilePlayDebugMainManifest
+> Task :app:processMobilePlayDebugManifest
+> Task :app:processMobilePlayDebugManifestForPackage
+> Task :app:javaPreCompileMobilePlayDebug
+> Task :app:processMobilePlayReleaseResources
+> Task :app:processMobilePlayDebugResources
+> Task :app:bundleMobilePlayReleaseResources
+> Task :app:mergeMobilePlayDebugShaders
+> Task :app:compileMobilePlayDebugShaders NO-SOURCE
+> Task :app:generateMobilePlayDebugAssets UP-TO-DATE
+> Task :app:mergeMobilePlayDebugAssets
+> Task :app:compressMobilePlayDebugAssets
+> Task :app:checkMobilePlayDebugDuplicateClasses
+> Task :app:desugarMobilePlayDebugFileDependencies
+> Task :app:mergeMobilePlayDebugStartupProfile
+> Task :app:compileMobilePessoalReleaseKotlin
+> Task :app:compileMobilePlayReleaseKotlin
+> Task :app:compileMobilePlayDebugKotlin
+> Task :app:mergeExtDexMobilePlayDebug
+
+> Task :app:compileMobilePlayReleaseKotlin
+w: file:///home/runner/work/IPTV/IPTV/app/src/main/java/br/gamaflix/Billing.kt:215:103 'getter for products: (Mutable)List<String!>' is deprecated. Deprecated in Java
+
+> Task :app:compileMobilePessoalReleaseKotlin
+w: file:///home/runner/work/IPTV/IPTV/app/src/main/java/br/gamaflix/Billing.kt:215:103 'getter for products: (Mutable)List<String!>' is deprecated. Deprecated in Java
+
+> Task :app:compileMobilePlayDebugKotlin
+w: file:///home/runner/work/IPTV/IPTV/app/src/main/java/br/gamaflix/Billing.kt:215:103 'getter for products: (Mutable)List<String!>' is deprecated. Deprecated in Java
+
+> Task :app:compileMobilePessoalReleaseJavaWithJavac
+> Task :app:mergeMobilePessoalReleaseGeneratedProguardFiles
+> Task :app:processMobilePessoalReleaseJavaRes
+> Task :app:expandMobilePessoalReleaseArtProfileWildcards
+> Task :app:compileMobilePlayReleaseJavaWithJavac
+> Task :app:mergeMobilePlayReleaseGeneratedProguardFiles
+> Task :app:processMobilePlayReleaseJavaRes
+> Task :app:expandMobilePlayReleaseArtProfileWildcards
+> Task :app:mergeMobilePessoalReleaseJavaResource
+> Task :app:compileMobilePlayDebugJavaWithJavac
+> Task :app:mergeMobilePlayReleaseJavaResource
+> Task :app:mergeLibDexMobilePlayDebug
+> Task :app:dexBuilderMobilePlayDebug
+> Task :app:mergeMobilePlayDebugGlobalSynthetics
+> Task :app:processMobilePlayDebugJavaRes
+> Task :app:mergeMobilePlayDebugJniLibFolders
+> Task :app:mergeMobilePlayDebugNativeLibs NO-SOURCE
+> Task :app:stripMobilePlayDebugDebugSymbols NO-SOURCE
+> Task :app:validateSigningMobilePlayDebug
+> Task :app:writeMobilePlayDebugAppMetadata
+> Task :app:writeMobilePlayDebugSigningConfigVersions
+> Task :app:bundleMobilePlayDebugClassesToCompileJar
+> Task :app:preMobilePlayDebugAndroidTestBuild SKIPPED
+> Task :app:mergeProjectDexMobilePlayDebug
+> Task :app:mergeMobilePlayDebugJavaResource
+> Task :app:processMobilePlayDebugAndroidTestManifest
+> Task :app:generateMobilePlayDebugAndroidTestBuildConfig
+> Task :app:checkMobilePlayDebugAndroidTestAarMetadata
+> Task :app:generateMobilePlayDebugAndroidTestResValues
+> Task :app:mapMobilePlayDebugAndroidTestSourceSetPaths
+> Task :app:generateMobilePlayDebugAndroidTestResources
+> Task :app:javaPreCompileMobilePlayDebugAndroidTest
+> Task :app:mergeMobilePlayDebugAndroidTestShaders
+> Task :app:compileMobilePlayDebugAndroidTestShaders NO-SOURCE
+> Task :app:generateMobilePlayDebugAndroidTestAssets UP-TO-DATE
+> Task :app:mergeMobilePlayDebugAndroidTestResources
+> Task :app:mergeMobilePlayDebugAndroidTestAssets
+> Task :app:compressMobilePlayDebugAndroidTestAssets
+> Task :app:processMobilePlayDebugAndroidTestResources
+> Task :app:checkMobilePlayDebugAndroidTestDuplicateClasses
+> Task :app:packageMobilePlayDebug
+> Task :app:createMobilePlayDebugApkListingFileRedirect
+> Task :app:assembleMobilePlayDebug
+> Task :app:desugarMobilePlayDebugAndroidTestFileDependencies
+> Task :app:mergeLibDexMobilePlayDebugAndroidTest
+> Task :app:mergeMobilePlayDebugAndroidTestJniLibFolders
+> Task :app:mergeMobilePlayDebugAndroidTestNativeLibs NO-SOURCE
+> Task :app:stripMobilePlayDebugAndroidTestDebugSymbols NO-SOURCE
+> Task :app:validateSigningMobilePlayDebugAndroidTest
+> Task :app:writeMobilePlayDebugAndroidTestSigningConfigVersions
+> Task :app:mergeExtDexMobilePlayDebugAndroidTest
+> Task :app:compileMobilePlayDebugAndroidTestKotlin
+> Task :app:compileMobilePlayDebugAndroidTestJavaWithJavac
+> Task :app:dexBuilderMobilePlayDebugAndroidTest
+> Task :app:mergeMobilePlayDebugAndroidTestGlobalSynthetics
+> Task :app:processMobilePlayDebugAndroidTestJavaRes
+> Task :app:mergeProjectDexMobilePlayDebugAndroidTest
+> Task :app:mergeMobilePlayDebugAndroidTestJavaResource
+> Task :app:packageMobilePlayDebugAndroidTest
+> Task :app:createMobilePlayDebugAndroidTestApkListingFileRedirect
+> Task :app:assembleMobilePlayDebugAndroidTest
+> Task :app:minifyMobilePessoalReleaseWithR8
+> Task :app:compileMobilePessoalReleaseArtProfile
+> Task :app:shrinkMobilePessoalReleaseRes
+> Task :app:optimizeMobilePessoalReleaseResources
+> Task :app:packageMobilePessoalRelease
+> Task :app:createMobilePessoalReleaseApkListingFileRedirect
+> Task :app:assembleMobilePessoalRelease
+> Task :app:minifyMobilePlayReleaseWithR8
+> Task :app:compileMobilePlayReleaseArtProfile
+> Task :app:shrinkMobilePlayReleaseRes
+> Task :app:optimizeMobilePlayReleaseResources
+> Task :app:packageMobilePlayRelease
+> Task :app:createMobilePlayReleaseApkListingFileRedirect
+> Task :app:assembleMobilePlayRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797535684391.json
+
+BUILD SUCCESSFUL in 3m 44s
+152 actionable tasks: 152 executed

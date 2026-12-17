@@ -191,7 +191,8 @@ class PlayerActivity : TvActivity() {
         val item = Store.playList.getOrNull(i) ?: return
         index = i
         triedTs = false
-        showOsd(if (Store.zap) "${i + 1}  ·  ${item.name}" else item.name)
+        // No celular a tela cheia fica limpa: sem nome do canal/filme por cima do vídeo.
+        if (!BuildConfig.MOBILE) showOsd(if (Store.zap) "${i + 1}  ·  ${item.name}" else item.name)
         remember(item, startMs)
         start(item.url ?: return, startMs)
     }

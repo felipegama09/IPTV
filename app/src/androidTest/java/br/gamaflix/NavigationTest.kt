@@ -69,6 +69,7 @@ class NavigationTest {
         var text = ""
         inst.runOnMainSync { text = a.findViewById<EditText>(R.id.etServer).text.toString() }
         assertEquals(BuildConfig.DEFAULT_M3U, text)
+        Thread.sleep(700) // fim da animação de abertura antes da captura
         // O link get.php é reconhecido: usa a API Xtream do mesmo servidor (bem mais rápida).
         val x = AutoSource.parse("http://vinagre.one/get.php?username=46948969&password=195913&type=m3u_plus&output=ts")
         assertEquals(Triple("http://vinagre.one", "46948969", "195913"), x)
@@ -272,7 +273,10 @@ class NavigationTest {
         inst.waitForIdleSync()
         waitFocus(p, R.id.planAnnual)
         // sem Google Play no emulador: a tela avisa (e não trava esperando)
-        waitUntil(15_000) { p.findViewById<android.widget.TextView>(R.id.tvStatus).text.contains("Google Play") }
+        waitUntil(20_000) {
+            val t = p.findViewById<android.widget.TextView>(R.id.tvStatus).text.toString()
+            t.contains("Google Play") && !t.startsWith("Conectando")
+        }
         Thread.sleep(500)
         shot("14_planos")
         press(KeyEvent.KEYCODE_DPAD_RIGHT)
